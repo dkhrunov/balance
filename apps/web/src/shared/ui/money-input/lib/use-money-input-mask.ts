@@ -64,14 +64,8 @@ export function useMoneyInputMask({
     const onChangeRef = useRef(onChange);
     const valueRef = useRef(value);
     const isFocusedRef = useRef(false);
-
-    useEffect(() => {
-        onChangeRef.current = onChange;
-    }, [onChange]);
-
-    useEffect(() => {
-        valueRef.current = value;
-    }, [value]);
+    onChangeRef.current = onChange;
+    valueRef.current = value;
 
     const setInputRef = (node: HTMLInputElement | null) => {
         inputRef.current = node;

@@ -35,10 +35,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     const [isSyncing, setIsSyncing] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const preferencesRef = useRef<UserPreferences>({ locale, theme, accountOrder });
-
-    useEffect(() => {
-        preferencesRef.current = { locale, theme, accountOrder };
-    }, [locale, theme, accountOrder]);
+    preferencesRef.current = { locale, theme, accountOrder };
 
     useEffect(() => {
         if (status !== 'authenticated') {
