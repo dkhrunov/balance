@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Account } from '@balance/dto/accounts';
 import { Transaction } from '@balance/dto/transactions';
 import { LoadState } from '../../../shared/lib/load-state';
@@ -19,9 +19,13 @@ export function useAccountTransactions(
 ): UseAccountTransactionsResult {
     const [transactions, setTransactions] = useState<readonly Transaction[]>([]);
     const [loadState, setLoadState] = useState<LoadState>('idle');
+    const accountIdRef = useRef(accountId);
+    accountIdRef.current = accountId;
 
-    const reload = async () => {
-        if (!accountId) {
+    const reload = useCallback(async () => {
+        const requestedId = accountIdRef.current;
+
+        if (!requestedId) {
             setTransactions([]);
             setLoadState('idle');
             return;
@@ -30,18 +34,56 @@ export function useAccountTransactions(
         setLoadState('loading');
 
         try {
-            const items = await fetchAllTransactions({ accountId });
+            const items = await fetchAllTransactions({ accountId: requestedId });
+
+            if (accountIdRef.current !== requestedId) {
+                return;
+            }
+
             setTransactions(items);
             setLoadState('ready');
         } catch {
+            if (accountIdRef.current !== requestedId) {
+                return;
+            }
+
             setTransactions([]);
             setLoadState('error');
         }
-    };
+    }, []);
 
     useEffect(() => {
-        void reload();
-        // eslint-disable-next-line react-hooks/exhaustive-deps -- reload when account changes
+        if (!accountId) {
+            setTransactions([]);
+            setLoadState('idle');
+            return;
+        }
+
+        let ignore = false;
+
+        setLoadState('loading');
+
+        fetchAllTransactions({ accountId })
+            .then((items) => {
+                if (ignore) {
+                    return;
+                }
+
+                setTransactions(items);
+                setLoadState('ready');
+            })
+            .catch(() => {
+                if (ignore) {
+                    return;
+                }
+
+                setTransactions([]);
+                setLoadState('error');
+            });
+
+        return () => {
+            ignore = true;
+        };
     }, [accountId]);
 
     return { transactions, loadState, reload };
