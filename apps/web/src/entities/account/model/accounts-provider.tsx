@@ -13,11 +13,14 @@ import { useTranslation } from 'react-i18next';
 import { AccountsApi } from '../../../shared/api';
 import { useAuth } from '../../../shared/auth';
 import { LoadState } from '../../../shared/lib/load-state';
+import { usePreferences } from '../../../shared/preferences';
+import { sortAccountsByPreference } from './sort-accounts-by-preference';
 
 /**
  * Shared in-memory accounts catalog for the authenticated session.
  * Consumers read via {@link useAccounts}; mutations must call
  * {@link IAccounts.upsertAccount} / {@link IAccounts.removeAccount} after API success.
+ * `accounts` is the catalog in the user's preferred order.
  */
 export interface IAccounts {
     readonly accounts: readonly Account[];
@@ -32,24 +35,17 @@ export interface IAccounts {
 const AccountsContext = createContext<IAccounts | null>(null);
 
 const EMPTY: readonly Account[] = [];
+
 const EMPTY_MAP: ReadonlyMap<Account['id'], Account> = new Map();
-
-function buildAccountsMap(accounts: readonly Account[]): ReadonlyMap<Account['id'], Account> {
-    const map = new Map<Account['id'], Account>();
-
-    for (const account of accounts) {
-        map.set(account.id, account);
-    }
-
-    return map;
-}
 
 /**
  * Loads and owns the space accounts list while the user is authenticated.
+ * The stored list stays in API order. The context value is sorted by `accountOrder`.
  */
 export function AccountsProvider({ children }: { children: ReactNode }) {
     const { t } = useTranslation();
     const { status: authStatus } = useAuth();
+    const { accountOrder } = usePreferences();
     const [accounts, setAccounts] = useState<readonly Account[]>(EMPTY);
     const [loadState, setLoadState] = useState<LoadState>('idle');
     const [loadError, setLoadError] = useState<string | null>(null);
@@ -128,17 +124,27 @@ export function AccountsProvider({ children }: { children: ReactNode }) {
         setAccounts((current) => current.filter((account) => account.id !== accountId));
     }, []);
 
+    const sortedAccounts = useMemo(
+        () => sortAccountsByPreference(accounts, accountOrder),
+        [accounts, accountOrder],
+    );
+
+    const accountsMap = useMemo(
+        () => accounts.length === 0 ? EMPTY_MAP : new Map(accounts.map((account) => [account.id, account])),
+        [accounts],
+    );
+
     const value = useMemo(
         (): IAccounts => ({
-            accounts,
-            accountsMap: accounts.length === 0 ? EMPTY_MAP : buildAccountsMap(accounts),
+            accounts: sortedAccounts,
+            accountsMap,
             loadState,
             loadError,
             reloadAccounts,
             upsertAccount,
             removeAccount,
         }),
-        [accounts, loadState, loadError, reloadAccounts, upsertAccount, removeAccount],
+        [sortedAccounts, accountsMap, loadState, loadError, reloadAccounts, upsertAccount, removeAccount],
     );
 
     return <AccountsContext.Provider value={value}>{children}</AccountsContext.Provider>;

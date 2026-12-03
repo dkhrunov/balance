@@ -1,17 +1,15 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Account } from '@balance/dto/accounts';
 import { useAccounts } from '../../../../entities/account';
 import { LoadState } from '../../../../shared/lib/load-state';
 import { usePreferences } from '../../../../shared/preferences';
-import { sortAccountsByPreference } from './sort-accounts-by-preference';
 
 export type UseAccountsSectionArgs = {
-    readonly selectedAccountId: Account['id'] | null;
     readonly onSelectAccountId: (accountId: Account['id'] | null) => void;
 };
 
 export type UseAccountsSectionResult = {
-    readonly orderedAccounts: readonly Account[];
+    readonly accounts: readonly Account[];
     readonly loadState: LoadState;
     readonly loadError: string | null;
     readonly showSkeleton: boolean;
@@ -33,15 +31,12 @@ export type UseAccountsSectionResult = {
 };
 
 /**
- * Accounts strip UI state: preference order, selection sync, modals.
- * List data comes from {@link useAccounts}.
+ * Accounts strip UI state: modals and reorder.
+ * Which account is selected is owned by the dashboard page.
  */
-export function useAccountsSection({
-    selectedAccountId,
-    onSelectAccountId,
-}: UseAccountsSectionArgs): UseAccountsSectionResult {
+export function useAccountsSection({ onSelectAccountId }: UseAccountsSectionArgs): UseAccountsSectionResult {
     const { accounts, loadState, loadError, reloadAccounts, upsertAccount, removeAccount } = useAccounts();
-    const { accountOrder, setAccountOrder } = usePreferences();
+    const { setAccountOrder } = usePreferences();
 
     const [isReordering, setIsReordering] = useState(false);
     const [formOpen, setFormOpen] = useState(false);
@@ -49,27 +44,7 @@ export function useAccountsSection({
     const [editing, setEditing] = useState<Account | null>(null);
     const [deleting, setDeleting] = useState<Account | null>(null);
 
-    const orderedAccounts = useMemo(() => sortAccountsByPreference(accounts, accountOrder), [accounts, accountOrder]);
     const showSkeleton = loadState === 'loading' || isReordering;
-
-    useEffect(() => {
-        if (loadState !== 'ready') {
-            return;
-        }
-
-        if (orderedAccounts.length === 0) {
-            if (selectedAccountId !== null) {
-                onSelectAccountId(null);
-            }
-            return;
-        }
-
-        const stillSelected = orderedAccounts.some((account) => account.id === selectedAccountId);
-
-        if (!stillSelected) {
-            onSelectAccountId(orderedAccounts[0]?.id ?? null);
-        }
-    }, [loadState, orderedAccounts, onSelectAccountId, selectedAccountId]);
 
     const applySaved = (saved: Account) => {
         upsertAccount(saved);
@@ -91,7 +66,7 @@ export function useAccountsSection({
     };
 
     return {
-        orderedAccounts,
+        accounts,
         loadState: loadState,
         loadError: loadError,
         showSkeleton,
@@ -111,7 +86,6 @@ export function useAccountsSection({
         openReorder: () => setReorderOpen(true),
         closeForm: () => {
             setFormOpen(false);
-            setEditing(null);
         },
         closeReorder: () => setReorderOpen(false),
         closeDelete: () => setDeleting(null),

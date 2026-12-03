@@ -34,10 +34,7 @@ export function AccountsSection({
     onSelectAccountId,
 }: AccountsSectionProps) {
     const { t } = useTranslation();
-    const section = useAccountsSection({
-        selectedAccountId,
-        onSelectAccountId,
-    });
+    const section = useAccountsSection({ onSelectAccountId });
 
     const revealRef = useRef<AsciiRevealHandle>(null);
 
@@ -48,7 +45,7 @@ export function AccountsSection({
     // Wait until RadioTile selection is synced — flipping selection mid-reveal
     // resizes the wrapper and ascii-reveal aborts the animation.
     const selectionSettled =
-        section.orderedAccounts.length === 0 || selectedAccountId !== null;
+        section.accounts.length === 0 || selectedAccountId !== null;
 
     const revealEnabled =
         !section.showSkeleton && selectionSettled && (showReady || showError);
@@ -68,7 +65,7 @@ export function AccountsSection({
                     <Button
                         kind="ghost"
                         renderIcon={ChevronSort}
-                        disabled={section.showSkeleton || section.orderedAccounts.length < 2}
+                        disabled={section.showSkeleton || section.accounts.length < 2}
                         onClick={section.openReorder}
                     >
                         {t('accounts.actions.reorder')}
@@ -100,7 +97,7 @@ export function AccountsSection({
                     </>
                 ) : null}
 
-                {showReady && section.orderedAccounts.length === 0 ? (
+                {showReady && section.accounts.length === 0 ? (
                     <EmptyState
                         illustrationKind="default"
                         title={t('accounts.emptyTitle')}
@@ -114,9 +111,9 @@ export function AccountsSection({
                     />
                 ) : null}
 
-                {showReady && section.orderedAccounts.length > 0 ? (
+                {showReady && section.accounts.length > 0 ? (
                     <AccountTiles
-                        accounts={section.orderedAccounts}
+                        accounts={section.accounts}
                         selectedAccountId={selectedAccountId}
                         selectedAccountTransactions={selectedAccountTransactions}
                         onSelectAccountId={onSelectAccountId}
@@ -137,7 +134,7 @@ export function AccountsSection({
 
             <AccountReorderModal
                 open={section.reorderOpen}
-                accounts={section.orderedAccounts}
+                accounts={section.accounts}
                 onClose={section.closeReorder}
                 onSave={section.saveReorder}
             />

@@ -11,12 +11,23 @@ import { TransactionsSection } from './transactions-section';
 export function DashboardPage() {
     const { t } = useTranslation();
     const [selectedAccountId, setSelectedAccountId] = useState<Account['id'] | null>(null);
-    const { accountsMap } = useAccounts();
+    const [seenAccounts, setSeenAccounts] = useState<readonly Account[] | null>(null);
+    const { accounts, accountsMap, loadState: accountsLoadState } = useAccounts();
     const {
         transactions,
         loadState: transactionsLoadState,
         reload: reloadTransactions,
     } = useAccountTransactions(selectedAccountId);
+
+    if (accountsLoadState === 'ready' && seenAccounts !== accounts) {
+        setSeenAccounts(accounts);
+
+        const isStillSelected = accounts.some((account) => account.id === selectedAccountId);
+
+        if (!isStillSelected) {
+            setSelectedAccountId(accounts[0]?.id ?? null);
+        }
+    }
 
     const selectedAccount =
         selectedAccountId === null ? null : (accountsMap.get(selectedAccountId) ?? null);
@@ -31,7 +42,7 @@ export function DashboardPage() {
             <AccountsSection
                 selectedAccountId={selectedAccountId}
                 selectedAccountTransactions={transactions}
-                onSelectAccountId={setSelectedAccountId}
+                onSelectAccountId={(accountId) => setSelectedAccountId(accountId)}
             />
             <TransactionsSection
                 account={selectedAccount}

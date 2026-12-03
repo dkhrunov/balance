@@ -26,10 +26,8 @@ export function sortAccountsByPreference<T extends { readonly id: Account['id'] 
         }
     }
 
-    for (const account of accounts) {
-        if (accountsMap.has(account.id)) {
-            ordered.push(account);
-        }
+    for (const account of accountsMap.values()) {
+        ordered.push(account);
     }
 
     return ordered;
