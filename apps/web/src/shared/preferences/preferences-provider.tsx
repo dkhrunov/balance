@@ -70,7 +70,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
         };
     }, [status]);
 
-    const persistRemote = useCallback(
+    const updateUserPreferences = useCallback(
         async (preferences: UserPreferences): Promise<void> => {
             if (status !== 'authenticated') {
                 return;
@@ -105,14 +105,14 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
             preferencesRef.current = next;
 
             try {
-                await persistRemote(next);
+                await updateUserPreferences(next);
             } catch {
                 await applyLocale(previous.locale);
                 setLocaleState(previous.locale);
                 preferencesRef.current = previous;
             }
         },
-        [persistRemote],
+        [updateUserPreferences],
     );
 
     const setTheme = useCallback(
@@ -129,14 +129,14 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
             preferencesRef.current = next;
 
             try {
-                await persistRemote(next);
+                await updateUserPreferences(next);
             } catch {
                 applyTheme(previous.theme);
                 setThemeState(previous.theme);
                 preferencesRef.current = previous;
             }
         },
-        [persistRemote],
+        [updateUserPreferences],
     );
 
     const setAccountOrder = useCallback(
@@ -148,13 +148,13 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
             preferencesRef.current = next;
 
             try {
-                await persistRemote(next);
+                await updateUserPreferences(next);
             } catch {
                 setAccountOrderState(previous.accountOrder);
                 preferencesRef.current = previous;
             }
         },
-        [persistRemote],
+        [updateUserPreferences],
     );
 
     const preferencesValue = useMemo(
