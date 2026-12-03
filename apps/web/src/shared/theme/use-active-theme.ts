@@ -1,9 +1,22 @@
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
 import { usePreferences } from '../preferences';
 import { ActiveTheme, resolveActiveTheme } from './theme';
 
-function readSystemPrefersDark(): boolean {
-    return window.matchMedia('(prefers-color-scheme: dark)').matches;
+const SYSTEM_DARK_QUERY = '(prefers-color-scheme: dark)';
+
+function subscribe(onStoreChange: () => void): () => void {
+    const media = window.matchMedia(SYSTEM_DARK_QUERY);
+    media.addEventListener('change', onStoreChange);
+
+    return () => media.removeEventListener('change', onStoreChange);
+}
+
+function getSnapshot(): boolean {
+    return window.matchMedia(SYSTEM_DARK_QUERY).matches;
+}
+
+function getServerSnapshot(): boolean {
+    return false;
 }
 
 /**
@@ -13,21 +26,7 @@ function readSystemPrefersDark(): boolean {
  */
 export function useActiveTheme(): ActiveTheme {
     const { theme } = usePreferences();
-    const [systemPrefersDark, setSystemPrefersDark] = useState(readSystemPrefersDark);
-
-    useEffect(() => {
-        if (theme !== 'system') {
-            return;
-        }
-
-        const media = window.matchMedia('(prefers-color-scheme: dark)');
-        const onChange = () => setSystemPrefersDark(media.matches);
-
-        onChange();
-        media.addEventListener('change', onChange);
-
-        return () => media.removeEventListener('change', onChange);
-    }, [theme]);
+    const systemPrefersDark = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
     return resolveActiveTheme(theme, systemPrefersDark);
 }

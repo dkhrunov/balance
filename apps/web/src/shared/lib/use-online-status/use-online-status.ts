@@ -1,20 +1,24 @@
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
 
+function subscribe(onStoreChange: () => void): () => void {
+    window.addEventListener('online', onStoreChange, { passive: true });
+    window.addEventListener('offline', onStoreChange, { passive: true });
+
+    return () => {
+        window.removeEventListener('online', onStoreChange);
+        window.removeEventListener('offline', onStoreChange);
+    };
+}
+
+function getSnapshot(): boolean {
+    return navigator.onLine;
+}
+
+function getServerSnapshot(): boolean {
+    return true;
+}
+
+/** Whether the browser currently reports a network connection. */
 export function useOnlineStatus(): boolean {
-    const [online, setOnline] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine));
-
-    useEffect(() => {
-        const onOnline = () => setOnline(true);
-        const onOffline = () => setOnline(false);
-
-        window.addEventListener('online', onOnline, { passive: true });
-        window.addEventListener('offline', onOffline, { passive: true });
-
-        return () => {
-            window.removeEventListener('online', onOnline);
-            window.removeEventListener('offline', onOffline);
-        };
-    }, []);
-
-    return online;
+    return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 }
