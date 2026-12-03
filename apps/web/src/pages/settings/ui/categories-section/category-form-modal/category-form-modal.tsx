@@ -7,7 +7,7 @@ import {
     ModalFooter,
     ModalHeader,
 } from '@carbon/react';
-import { Category, CategoryType } from '@balance/dto/categories';
+import { Category } from '@balance/dto/categories';
 import { useTranslation } from 'react-i18next';
 import { FluidIconPicker } from '../../../../../shared/ui/icon';
 import { useCategoryForm } from './use-category-form';
@@ -15,8 +15,8 @@ import styles from './category-form-modal.module.scss';
 
 type CategoryFormModalProps = {
     readonly open: boolean;
-    readonly category: Category | null;
-    readonly type: CategoryType;
+    readonly editing: Category | null;
+    readonly creating: Pick<Category, 'type'> | null;
     readonly onClose: () => void;
     readonly onSaved: (category: Category) => void;
 };
@@ -27,13 +27,13 @@ type CategoryFormModalProps = {
  */
 export function CategoryFormModal({
     open,
-    category,
-    type,
+    editing,
+    creating,
     onClose,
     onSaved,
 }: CategoryFormModalProps) {
     const { t } = useTranslation();
-    const form = useCategoryForm({ open, category, type, onClose, onSaved });
+    const form = useCategoryForm({ open, editing, creating, onClose, onSaved });
 
     const handleFormSubmit: FormEventHandler<HTMLFormElement> = (event) => {
         void form.submit(event);
@@ -96,9 +96,7 @@ export function CategoryFormModal({
                 primaryButtonDisabled={form.isSubmitting}
                 loadingStatus={form.isSubmitting ? 'active' : 'inactive'}
                 loadingDescription={t('common.loading')}
-                onRequestSubmit={() => {
-                    void form.submit();
-                }}
+                onRequestSubmit={() => form.submit()}
                 onRequestClose={onClose}
             >
                 {null}

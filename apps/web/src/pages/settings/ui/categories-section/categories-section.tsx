@@ -102,8 +102,8 @@ export function CategoriesSection() {
 
             <CategoryFormModal
                 open={section.formOpen}
-                category={section.editing}
-                type={section.categoryType}
+                editing={section.editing}
+                creating={section.creating}
                 onClose={section.closeForm}
                 onSaved={section.applySaved}
             />

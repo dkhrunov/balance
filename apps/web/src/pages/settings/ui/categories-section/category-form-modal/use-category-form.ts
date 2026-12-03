@@ -1,10 +1,5 @@
-import { useEffect, useState } from 'react';
-import {
-    CATEGORY_NAME_MAX_LENGTH,
-    Category,
-    CategoryType,
-    DEFAULT_CATEGORY_ICON,
-} from '@balance/dto/categories';
+import { useState } from 'react';
+import { CATEGORY_NAME_MAX_LENGTH, Category, CategoryType, DEFAULT_CATEGORY_ICON } from '@balance/dto/categories';
 import { useTranslation } from 'react-i18next';
 import { CategoriesApi } from '../../../../../shared/api';
 import { ApiError } from '../../../../../shared/api/api-error';
@@ -12,8 +7,8 @@ import { IconName, coerceIconName } from '../../../../../shared/ui/icon';
 
 export type UseCategoryFormArgs = {
     readonly open: boolean;
-    readonly category: Category | null;
-    readonly type: CategoryType;
+    readonly editing: Category | null;
+    readonly creating: Pick<Category, 'type'> | null;
     readonly onClose: () => void;
     readonly onSaved: (category: Category) => void;
 };
@@ -36,40 +31,32 @@ export type UseCategoryFormResult = {
  */
 export function useCategoryForm({
     open,
-    category,
-    type,
+    editing,
+    creating,
     onClose,
     onSaved,
 }: UseCategoryFormArgs): UseCategoryFormResult {
     const { t } = useTranslation();
+    const modalId = editing?.id ?? `new:${creating?.type}`;
 
-    const [name, setName] = useState('');
-    const [icon, setIcon] = useState<IconName>(DEFAULT_CATEGORY_ICON as IconName);
-    const [categoryType, setCategoryType] = useState<CategoryType>(type);
+    const [seen, setSeen] = useState({ open, modalId });
+    const [name, setName] = useState(() => editing?.name ?? '');
+    const [icon, setIcon] = useState<IconName>(() => coerceIconName(editing?.icon ?? DEFAULT_CATEGORY_ICON));
     const [error, setError] = useState<string | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
 
-    const isEdit = category !== null;
-
-    useEffect(() => {
-        if (!open) {
-            return;
-        }
-
+    if (open && (seen.open !== open || seen.modalId !== modalId)) {
+        setSeen({ open, modalId });
+        setName(editing?.name ?? '');
+        setIcon(coerceIconName(editing?.icon ?? DEFAULT_CATEGORY_ICON));
         setError(null);
         setIsSubmitting(false);
+    } else if (!open && seen.open) {
+        setSeen({ open, modalId });
+    }
 
-        if (category) {
-            setName(category.name);
-            setIcon(coerceIconName(category.icon));
-            setCategoryType(category.type);
-            return;
-        }
-
-        setName('');
-        setIcon(coerceIconName(DEFAULT_CATEGORY_ICON));
-        setCategoryType(type);
-    }, [open, category, type]);
+    const isEdit = editing !== null;
+    const categoryType = editing?.type ?? creating?.type ?? 'EXPENSE';
 
     const submit = async (event?: { preventDefault(): void }) => {
         event?.preventDefault();
@@ -86,10 +73,10 @@ export function useCategoryForm({
 
         try {
             const saved = isEdit
-                ? await CategoriesApi.updateCategory(category.id, {
+                ? await CategoriesApi.updateCategory(editing.id, {
                       name: trimmedName,
                       icon,
-                      version: category.version,
+                      version: editing.version,
                   })
                 : await CategoriesApi.createCategory({
                       name: trimmedName,

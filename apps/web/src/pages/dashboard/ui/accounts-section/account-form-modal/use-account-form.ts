@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Account, ACCOUNT_NAME_MAX_LENGTH, DEFAULT_ACCOUNT_ICON } from '@balance/dto/accounts';
 import { Money, MoneyValidationError } from '@balance/domain/money';
 import { useTranslation } from 'react-i18next';
@@ -42,61 +42,58 @@ export type UseAccountFormResult = {
 /**
  * Create/edit account form state and submit.
  */
-export function useAccountForm({ open, account, onClose, onSaved }: UseAccountFormArgs): UseAccountFormResult {
+export function useAccountForm({
+    open,
+    account,
+    onClose,
+    onSaved,
+}: UseAccountFormArgs): UseAccountFormResult {
     const { t } = useTranslation();
     const { locale } = usePreferences();
     const { user } = useAuth();
     const currencies = useCurrencies();
+    const modalId = account?.id ?? 'new';
 
-    const [name, setName] = useState('');
-    const [icon, setIcon] = useState<IconName>(DEFAULT_ACCOUNT_ICON as IconName);
-    const [currencyCode, setCurrencyCode] = useState<string>('');
-    const [initialBalance, setInitialBalance] = useState('0');
+    const [seen, setSeen] = useState({ open, modalId });
+    const [name, setName] = useState(() => account?.name ?? '');
+    const [icon, setIcon] = useState<IconName>(() => coerceIconName(account?.icon ?? DEFAULT_ACCOUNT_ICON));
+    const [pickedCurrency, setPickedCurrency] = useState<string | null>(() =>
+        account ? account.currency : null,
+    );
+    const [initialBalance, setInitialBalance] = useState(() => account?.initialBalance ?? '0');
     const [error, setError] = useState<string | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
 
-    const isEdit = account !== null;
-
-    const currencyItems: AccountCurrencyItem[] = currencies.items.map((item) => ({
-        id: item.key,
-        label: currencyNameWithSymbol(item, locale),
-    }));
-
-    const currencyUnavailable = currencies.loadState === 'error' && currencies.items.length === 0;
-
-    useEffect(() => {
-        if (!open) {
-            return;
-        }
-
+    if (open && (seen.open !== open || seen.modalId !== modalId)) {
+        setSeen({ open, modalId });
+        setName(account?.name ?? '');
+        setIcon(coerceIconName(account?.icon ?? DEFAULT_ACCOUNT_ICON));
+        setPickedCurrency(account ? account.currency : null);
+        setInitialBalance(account?.initialBalance ?? '0');
         setError(null);
         setIsSubmitting(false);
+    } else if (!open && seen.open) {
+        setSeen({ open, modalId });
+    }
 
-        if (account) {
-            setName(account.name);
-            setIcon(coerceIconName(account.icon));
-            setCurrencyCode(account.currency);
-            setInitialBalance(account.initialBalance);
-            return;
-        }
+    const isEdit = account !== null;
+    const preferredCode = user?.defaultCurrencyCode;
+    const preferredCurrency =
+        pickedCurrency === null && preferredCode && currencies.items.some((item) => item.key === preferredCode)
+            ? preferredCode
+            : null;
+    const currencyCode = pickedCurrency ?? preferredCurrency ?? '';
 
-        setName('');
-        setIcon(coerceIconName(DEFAULT_ACCOUNT_ICON));
-        setCurrencyCode('');
-        setInitialBalance('0');
-    }, [open, account]);
+    const currencyItems: AccountCurrencyItem[] = useMemo(
+        () =>
+            currencies.items.map((item) => ({
+                id: item.key,
+                label: currencyNameWithSymbol(item, locale),
+            })),
+        [currencies.items, locale],
+    );
 
-    useEffect(() => {
-        if (!open || account || currencyCode) {
-            return;
-        }
-
-        const preferred = user?.defaultCurrencyCode;
-
-        if (preferred && currencies.items.some((item) => item.key === preferred)) {
-            setCurrencyCode(preferred);
-        }
-    }, [open, account, currencyCode, currencies.items, user]);
+    const currencyUnavailable = currencies.loadState === 'error' && currencies.items.length === 0;
 
     const submit = async (event?: { preventDefault(): void }) => {
         event?.preventDefault();
@@ -154,7 +151,7 @@ export function useAccountForm({ open, account, onClose, onSaved }: UseAccountFo
         setIcon,
         setCurrency: (value: string) => {
             if (currencies.items.some((item) => item.key === value)) {
-                setCurrencyCode(value);
+                setPickedCurrency(value);
             }
         },
         setInitialBalance,

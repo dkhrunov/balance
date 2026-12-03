@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Account } from '@balance/dto/accounts';
 import { TRANSACTION_DESCRIPTION_MAX_LENGTH, Transaction, TransferType } from '@balance/dto/transactions';
 import { useTranslation } from 'react-i18next';
@@ -52,13 +52,27 @@ export function useTransferForm({
 }: UseTransferFormArgs): UseTransferFormResult {
     const { t } = useTranslation();
     const { accounts } = useAccounts();
-    const [type, setType] = useState<TransferType>('TRANSFER_OUT');
-    const [otherAccountId, setOtherAccountId] = useState<Account['id'] | null>(null);
-    const [amount, setAmount] = useState('');
-    const [transactionDate, setTransactionDate] = useState(todayIsoDate);
-    const [description, setDescription] = useState('');
+    const type: TransferType = transaction?.type === 'TRANSFER_IN' ? 'TRANSFER_IN' : 'TRANSFER_OUT';
+    const modalId = `${account.id}:${transaction?.id ?? 'new'}`;
+    const [seen, setSeen] = useState({ open, modalId });
+    const [pickedOtherAccountId, setOtherAccountId] = useState<Account['id'] | null>(null);
+    const [amount, setAmount] = useState(() => transaction?.amount ?? '');
+    const [transactionDate, setTransactionDate] = useState(() => transaction?.transactionDate ?? todayIsoDate());
+    const [description, setDescription] = useState(() => transaction?.description ?? '');
     const [error, setError] = useState<string | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
+
+    if (open && (seen.open !== open || seen.modalId !== modalId)) {
+        setSeen({ open, modalId });
+        setOtherAccountId(null);
+        setAmount(transaction?.amount ?? '');
+        setTransactionDate(transaction?.transactionDate ?? todayIsoDate());
+        setDescription(transaction?.description ?? '');
+        setError(null);
+        setIsSubmitting(false);
+    } else if (!open && seen.open) {
+        setSeen({ open, modalId });
+    }
 
     const transferTargets: TransferAccountItem[] = useMemo(
         () =>
@@ -67,32 +81,9 @@ export function useTransferForm({
                 .map((item) => ({ id: item.id, label: item.name, icon: item.icon })),
         [accounts, account.id, account.currency],
     );
-
-    useEffect(() => {
-        if (!open) {
-            return;
-        }
-
-        setError(null);
-        setIsSubmitting(false);
-
-        if (transaction) {
-            const nextType: TransferType = transaction.type === 'TRANSFER_IN' ? 'TRANSFER_IN' : 'TRANSFER_OUT';
-
-            setType(nextType);
-            setAmount(transaction.amount);
-            setTransactionDate(transaction.transactionDate);
-            setDescription(transaction.description);
-            setOtherAccountId(transferTargets[0]?.id ?? null);
-            return;
-        }
-
-        setType('TRANSFER_OUT');
-        setAmount('');
-        setTransactionDate(todayIsoDate());
-        setDescription('');
-        setOtherAccountId(transferTargets[0]?.id ?? null);
-    }, [open, account.id, transaction, transferTargets]);
+    const otherAccountId = transferTargets.some((item) => item.id === pickedOtherAccountId)
+        ? pickedOtherAccountId
+        : (transferTargets[0]?.id ?? null);
 
     const submit = async (event?: { preventDefault(): void }) => {
         event?.preventDefault();
@@ -140,7 +131,7 @@ export function useTransferForm({
 
     return {
         type,
-        otherAccountId: otherAccountId,
+        otherAccountId,
         transferTargets,
         amount,
         transactionDate,

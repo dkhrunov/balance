@@ -1,4 +1,4 @@
-import { ComponentProps, DragEvent, LiHTMLAttributes, createElement, useEffect, useState } from 'react';
+import { ComponentProps, DragEvent, LiHTMLAttributes, createElement, useState } from 'react';
 import {
     ComposedModal,
     ContainedList,
@@ -37,20 +37,24 @@ function DraggableContainedListItem(props: DraggableContainedListItemProps) {
 
 /**
  * Modal to reorder dashboard account tiles via drag-and-drop on a ContainedList.
+ * The modal instance stays mounted. Order resets when the dialog opens or the account ids change.
  */
 export function AccountReorderModal({ open, accounts, onClose, onSave }: AccountReorderModalProps) {
     const { t } = useTranslation();
+    const modalId = accounts.map((account) => account.id).join('\0');
+    const [seen, setSeen] = useState({ open, modalId });
     const [order, setOrder] = useState<readonly Account[]>(accounts);
     const [draggingId, setDraggingId] = useState<Account['id'] | null>(null);
     const [isSaving, setIsSaving] = useState(false);
 
-    useEffect(() => {
-        if (open) {
-            setOrder(accounts);
-            setDraggingId(null);
-            setIsSaving(false);
-        }
-    }, [open, accounts]);
+    if (open && (seen.open !== open || seen.modalId !== modalId)) {
+        setSeen({ open, modalId });
+        setOrder(accounts);
+        setDraggingId(null);
+        setIsSaving(false);
+    } else if (!open && seen.open) {
+        setSeen({ open, modalId });
+    }
 
     const move = (fromIndex: number, toIndex: number) => {
         if (toIndex < 0 || toIndex >= order.length || fromIndex === toIndex) {

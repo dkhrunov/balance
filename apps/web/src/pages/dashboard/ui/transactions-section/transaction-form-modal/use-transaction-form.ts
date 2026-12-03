@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Account } from '@balance/dto/accounts';
 import { Category } from '@balance/dto/categories';
 import { TRANSACTION_DESCRIPTION_MAX_LENGTH, IncomeExpenseType, Transaction } from '@balance/dto/transactions';
@@ -56,13 +56,29 @@ export function useTransactionForm({
     onSaved,
 }: UseTransactionFormArgs): UseTransactionFormResult {
     const { t } = useTranslation();
-    const [categoryId, setCategoryId] = useState<Category['id'] | null>(null);
-    const [amount, setAmount] = useState('');
-    const [transactionDate, setTransactionDate] = useState(todayIsoDate);
-    const [description, setDescription] = useState('');
-    const [type, setType] = useState<IncomeExpenseType>(createType);
+    const type = initialTransactionType(transaction, createType);
+    const modalId = `${account.id}:${transaction?.id ?? type}`;
+    const [seen, setSeen] = useState({ open, modalId });
+    const [categoryId, setCategoryId] = useState<Category['id'] | null>(() => transaction?.categoryId ?? null);
+    const [amount, setAmount] = useState(() => transaction?.amount ?? '');
+    const [transactionDate, setTransactionDate] = useState(
+        () => transaction?.transactionDate ?? todayIsoDate(),
+    );
+    const [description, setDescription] = useState(() => transaction?.description ?? '');
     const [error, setError] = useState<string | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
+
+    if (open && (seen.open !== open || seen.modalId !== modalId)) {
+        setSeen({ open, modalId });
+        setCategoryId(transaction?.categoryId ?? null);
+        setAmount(transaction?.amount ?? '');
+        setTransactionDate(transaction?.transactionDate ?? todayIsoDate());
+        setDescription(transaction?.description ?? '');
+        setError(null);
+        setIsSubmitting(false);
+    } else if (!open && seen.open) {
+        setSeen({ open, modalId });
+    }
 
     const categoryItems: TransactionCategoryItem[] = useMemo(
         () =>
@@ -73,38 +89,10 @@ export function useTransactionForm({
             })),
         [categories],
     );
-
-    useEffect(() => {
-        if (!open) {
-            return;
-        }
-
-        setError(null);
-        setIsSubmitting(false);
-
-        if (transaction) {
-            const nextType: IncomeExpenseType = transaction.type === 'INCOME' ? 'INCOME' : 'EXPENSE';
-
-            setType(nextType);
-            setAmount(transaction.amount);
-            setTransactionDate(transaction.transactionDate);
-            setDescription(transaction.description);
-            setCategoryId(transaction.categoryId);
-            return;
-        }
-
-        setType(createType);
-        setAmount('');
-        setTransactionDate(todayIsoDate());
-        setDescription('');
-        setCategoryId(null);
-    }, [open, account.id, transaction, createType]);
-
-    useEffect(() => {
-        if (!categoryItems.some((item) => item.id === categoryId)) {
-            setCategoryId(categoryItems[0]?.id ?? null);
-        }
-    }, [categoryItems, categoryId]);
+    const selectedCategoryId =
+        categoryId !== null && categoryItems.some((item) => item.id === categoryId)
+            ? categoryId
+            : (categoryItems[0]?.id ?? null);
 
     const submit = async (event?: { preventDefault(): void }) => {
         event?.preventDefault();
@@ -121,7 +109,7 @@ export function useTransactionForm({
             return;
         }
 
-        if (!categoryId) {
+        if (!selectedCategoryId) {
             setError(t('transactions.validation.category'));
             return;
         }
@@ -133,7 +121,7 @@ export function useTransactionForm({
                 existing: transaction,
                 type,
                 accountId: account.id,
-                categoryId,
+                categoryId: selectedCategoryId,
                 currency: account.currency,
                 amount: validated.amount,
                 transactionDate,
@@ -152,7 +140,7 @@ export function useTransactionForm({
 
     return {
         type,
-        categoryId,
+        categoryId: selectedCategoryId,
         categoryItems,
         amount,
         transactionDate,
@@ -171,6 +159,17 @@ export function useTransactionForm({
         clearError: () => setError(null),
         submit,
     };
+}
+
+function initialTransactionType(
+    transaction: Transaction | null,
+    createType: IncomeExpenseType,
+): IncomeExpenseType {
+    if (!transaction) {
+        return createType;
+    }
+
+    return transaction.type === 'INCOME' ? 'INCOME' : 'EXPENSE';
 }
 
 function mapTransactionSaveError(reason: unknown, t: (key: string) => string): string {
