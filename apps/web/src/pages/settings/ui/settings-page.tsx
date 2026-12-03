@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { ToastNotification } from '@carbon/react';
 import { useTranslation } from 'react-i18next';
 import { usePreferences } from '../../../shared/preferences';
@@ -10,13 +10,13 @@ import { ThemeSection } from './theme-section';
 export function SettingsPage() {
     const { t } = useTranslation();
     const { error } = usePreferences();
-    const [toastOpen, setToastOpen] = useState(false);
+    const [seenError, setSeenError] = useState(error);
+    const [toastOpen, setToastOpen] = useState(error !== null);
 
-    useEffect(() => {
-        if (error) {
-            setToastOpen(true);
-        }
-    }, [error]);
+    if (error !== seenError) {
+        setSeenError(error);
+        setToastOpen(error !== null);
+    }
 
     return (
         <PageShell title={t('settings.title')}>
