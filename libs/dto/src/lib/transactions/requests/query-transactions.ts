@@ -1,4 +1,4 @@
-import { CursorPageRequest, EntityId } from '../../common';
+import { CursorPageRequest } from '../../common';
 import { TransactionType } from '../models/transaction-type';
 
 /**
@@ -10,11 +10,11 @@ import { TransactionType } from '../models/transaction-type';
 export type TransactionCreatedByFilter =
     | { readonly mode: 'all' }
     | { readonly mode: 'me' }
-    | { readonly mode: 'users'; readonly userIds: readonly EntityId[] };
+    | { readonly mode: 'users'; readonly userIds: readonly string[] };
 
 /** Query parameters for `GET /transactions`. */
 export interface QueryTransactionsRequest extends CursorPageRequest {
     readonly createdBy?: TransactionCreatedByFilter;
-    readonly accountId?: EntityId;
+    readonly accountId?: string;
     readonly type?: TransactionType;
 }

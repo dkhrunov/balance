@@ -1,4 +1,3 @@
-import { CurrencyCode } from '@balance/domain/currency';
 import { TransactionType } from '@balance/domain/transactions';
 
 /** Row shape returned from `transactions` queries (camelCase aliases). */
@@ -9,7 +8,7 @@ export type TransactionRecord = {
     categoryId: string | null;
     transferGroupId: string | null;
     amount: string;
-    currency: CurrencyCode;
+    currency: string;
     transactionDate: string;
     description: string;
     version: number;

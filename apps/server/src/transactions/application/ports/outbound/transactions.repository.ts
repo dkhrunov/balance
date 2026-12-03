@@ -1,5 +1,4 @@
 import { BalanceTransaction } from '@balance/domain/transactions';
-import { CurrencyCode } from '@balance/dto/currencies';
 import { IncomeExpenseType, TransactionType } from '@balance/dto/transactions';
 import { TransactionModel } from '../../models/transaction.model';
 
@@ -31,7 +30,7 @@ export type CreateTransactionRecord = {
     readonly accountId: string;
     readonly categoryId: string;
     readonly amount: string;
-    readonly currency: CurrencyCode;
+    readonly currency: string;
     readonly transactionDate: string;
     readonly description: string;
     readonly actorUserId: string;
@@ -42,7 +41,7 @@ export type CreateTransferRecord = {
     readonly fromAccountId: string;
     readonly toAccountId: string;
     readonly amount: string;
-    readonly currency: CurrencyCode;
+    readonly currency: string;
     readonly transactionDate: string;
     readonly description: string;
     readonly actorUserId: string;

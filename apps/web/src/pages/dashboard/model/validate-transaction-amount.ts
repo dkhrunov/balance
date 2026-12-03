@@ -1,11 +1,10 @@
-import { CurrencyCode } from '@balance/domain/currency';
 import { Money } from '@balance/domain/money';
 import { isIsoDate } from '../lib/iso-date';
 import { TransactionFormErrorCode } from './error-codes';
 
 export type ValidateTransactionAmountInput = {
     readonly amount: string;
-    readonly currency: CurrencyCode;
+    readonly currency: string;
     readonly transactionDate: string;
 };
 

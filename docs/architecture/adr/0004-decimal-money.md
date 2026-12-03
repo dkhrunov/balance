@@ -12,7 +12,7 @@ JS `number` (IEEE-754) непригоден для денежных расчёт
 
 ## Решение
 
-- Dto / Domain: `Money = { amount: string; currency: CurrencyCode }` — decimal-safe string amount.
+- Dto / Domain: `Money = { amount: string; currency: string }` — decimal-safe string amount. `currency` — ключ ISO 4217 из справочника.
 - Арифметика только через domain helpers (`@balance/domain/money`), не через `number`.
 - Persist: PostgreSQL `NUMERIC`.
 - Валюта счета явная; у пользователя `defaultCurrency` указывается только как default при создании.

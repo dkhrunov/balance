@@ -1,16 +1,13 @@
-import { EntityId, IsoDate } from '../../common';
-import { CurrencyCode } from '../../currencies';
-
 /**
  * Body for `POST /transactions/transfers`.
  * Both accounts must share {@link currency}; no FX conversion.
  */
 export interface CreateTransferRequest {
-    readonly fromAccountId: EntityId;
-    readonly toAccountId: EntityId;
+    readonly fromAccountId: string;
+    readonly toAccountId: string;
     /** Positive decimal-safe amount; currency must match both accounts. */
     readonly amount: string;
-    readonly currency: CurrencyCode;
-    readonly transactionDate: IsoDate;
+    readonly currency: string;
+    readonly transactionDate: string;
     readonly description?: string;
 }

@@ -1,5 +1,4 @@
 import { FocusEvent, FocusEventHandler, Ref, useEffect, useRef } from 'react';
-import { CurrencyCode } from '@balance/dto/currencies';
 import { Locale } from '@balance/dto/users';
 import IMask, { InputMask } from 'imask';
 import { canonicalAmountFromUnmasked, createMoneyMaskOptions, isSameMoneyAmount } from './money-mask';
@@ -20,7 +19,7 @@ export type MoneyInputMaskProps = {
      */
     readonly onChange: (value: string) => void;
     /** Currency used for decimal precision and parsing. The field decorator receives its symbol separately. */
-    readonly currency: CurrencyCode;
+    readonly currency: string;
     /** App locale for thousand/decimal separators while typing. */
     readonly locale: Locale;
     /**

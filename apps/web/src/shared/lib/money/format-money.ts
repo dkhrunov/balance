@@ -1,5 +1,4 @@
 import { Money } from '@balance/domain/money';
-import { CurrencyCode } from '@balance/domain/currency';
 import { Locale } from '@balance/dto/users';
 import { LOCALE_TAG } from '../../i18n';
 
@@ -12,7 +11,7 @@ import { LOCALE_TAG } from '../../i18n';
  * @param symbol Display symbol for `currency`. The caller supplies it.
  * @param locale App UI locale (`en` / `ru`).
  */
-export function formatMoney(amount: string, currency: CurrencyCode, symbol: string, locale: Locale): string {
+export function formatMoney(amount: string, currency: string, symbol: string, locale: Locale): string {
     const money = Money.create(currency, amount);
     const precision = Money.precision;
 

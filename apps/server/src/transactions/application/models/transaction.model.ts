@@ -1,4 +1,3 @@
-import { CurrencyCode } from '@balance/dto/currencies';
 import { TransactionType } from '@balance/dto/transactions';
 
 /** Application-layer transaction used by use cases and the repository. */
@@ -9,7 +8,7 @@ export type TransactionModel = {
     readonly categoryId: string | null;
     readonly transferGroupId: string | null;
     readonly amount: string;
-    readonly currency: CurrencyCode;
+    readonly currency: string;
     readonly transactionDate: string;
     readonly description: string;
     readonly version: number;

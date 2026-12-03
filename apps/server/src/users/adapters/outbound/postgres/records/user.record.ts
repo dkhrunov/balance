@@ -1,12 +1,10 @@
-import { CurrencyCode } from '@balance/domain/currency';
-
 /** Persistence row shape for the `users` table. */
 export type UserRecord = {
     readonly id: string;
     readonly email: string;
     readonly displayName: string;
     readonly passwordHash: string;
-    readonly defaultCurrencyCode: CurrencyCode;
+    readonly defaultCurrencyCode: string;
     readonly createdAt: Date;
 };
 

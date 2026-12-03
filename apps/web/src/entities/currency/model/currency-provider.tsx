@@ -1,6 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState, ReactNode } from 'react';
 import { CurrencyItem } from '@balance/dto/currencies';
-import { CurrencyCode } from '@balance/domain/currency';
 import { CurrenciesApi } from '../../../shared/api';
 import { useAuth } from '../../../shared/auth';
 import { LoadState } from '../../../shared/lib/load-state';
@@ -21,7 +20,7 @@ export interface ICurrencies {
      * Display symbol for an ISO code.
      * Returns `key` when no currency row matches or the row has an empty symbol.
      */
-    symbol: (key: CurrencyCode) => string;
+    symbol: (key: string) => string;
 }
 
 const CurrenciesContext = createContext<ICurrencies | null>(null);
@@ -32,7 +31,7 @@ const CurrenciesContext = createContext<ICurrencies | null>(null);
  * @param items Current currency rows.
  * @param key ISO 4217 code.
  */
-function currencySymbol(items: readonly CurrencyItem[], key: CurrencyCode): string {
+function currencySymbol(items: readonly CurrencyItem[], key: string): string {
     for (const item of items) {
         if (item.key === key && item.symbol.length > 0) {
             return item.symbol;
@@ -116,7 +115,7 @@ export function CurrenciesProvider({ children }: { children: ReactNode }) {
         (): ICurrencies => ({
             items,
             loadState,
-            symbol: (key: CurrencyCode) => currencySymbol(items, key),
+            symbol: (key: string) => currencySymbol(items, key),
         }),
         [items, loadState],
     );

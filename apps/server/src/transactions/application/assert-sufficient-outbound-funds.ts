@@ -1,5 +1,4 @@
 import { BadRequestException } from '@nestjs/common';
-import { CurrencyCode } from '@balance/domain/currency';
 import { AccountBalance } from '@balance/domain/transactions';
 import { TRANSACTION_ERROR_CODES } from '@balance/dto/transactions';
 import { ITransactionsRepository } from './ports/outbound/transactions.repository';
@@ -7,7 +6,7 @@ import { ITransactionsRepository } from './ports/outbound/transactions.repositor
 /** Fields required to derive balance and check outbound funds. */
 export type AccountFundsContext = {
     readonly id: string;
-    readonly currency: CurrencyCode;
+    readonly currency: string;
     readonly initialBalance: string;
 };
 

@@ -1,26 +1,24 @@
-import { EntityId, EntityVersion, IsoDate, IsoTimestamp } from '../../common';
-import { CurrencyCode } from '../../currencies';
 import { TransactionType } from './transaction-type';
 
 /** Financial operation posted to an account in the single app space. */
 export interface Transaction {
-    readonly id: EntityId;
+    readonly id: string;
     readonly type: TransactionType;
-    readonly accountId: EntityId;
+    readonly accountId: string;
     /** Present for income/expense; `null` for transfer legs. */
-    readonly categoryId: EntityId | null;
+    readonly categoryId: string | null;
     /** Shared id linking TRANSFER_OUT and TRANSFER_IN; `null` for income/expense. */
-    readonly transferGroupId: EntityId | null;
+    readonly transferGroupId: string | null;
     /** Positive decimal-safe amount in {@link currency}. */
     readonly amount: string;
-    readonly currency: CurrencyCode;
-    readonly transactionDate: IsoDate;
+    readonly currency: string;
+    readonly transactionDate: string;
     readonly description: string;
-    readonly version: EntityVersion;
-    readonly createdBy: EntityId;
-    readonly updatedBy: EntityId;
-    readonly deletedBy: EntityId | null;
-    readonly createdAt: IsoTimestamp;
-    readonly updatedAt: IsoTimestamp;
-    readonly deletedAt: IsoTimestamp | null;
+    readonly version: number;
+    readonly createdBy: string;
+    readonly updatedBy: string;
+    readonly deletedBy: string | null;
+    readonly createdAt: string;
+    readonly updatedAt: string;
+    readonly deletedAt: string | null;
 }

@@ -44,7 +44,7 @@ verified_at: 2026-11-07
 
 ## Контракты
 
-- `@balance/dto/common` (`OperationId`, `EntityVersion`, …)
+- `version` сущности — `number`. `operationId` мутации — `string`, когда поле появится в контракте запроса.
 
 ## Связанное
 

@@ -1,5 +1,4 @@
 import { Account } from '@balance/dto/accounts';
-import { CurrencyCode } from '@balance/domain/currency';
 import { Transaction, TransferType } from '@balance/dto/transactions';
 import { TransactionsApi } from '../../../../../shared/api';
 
@@ -8,7 +7,7 @@ export type SaveTransferInput = {
     readonly type: TransferType;
     readonly accountId: Account['id'];
     readonly otherAccountId: Account['id'];
-    readonly currency: CurrencyCode;
+    readonly currency: string;
     readonly amount: string;
     readonly transactionDate: string;
     readonly description: string;

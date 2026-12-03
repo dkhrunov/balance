@@ -1,11 +1,9 @@
-import { CurrencyCode } from '@balance/domain/currency';
-
 /** Row shape returned from `accounts` queries (camelCase aliases). */
 export type AccountRecord = {
     id: string;
     name: string;
     icon: string;
-    currency: CurrencyCode;
+    currency: string;
     initialBalance: string;
     version: number;
     createdBy: string;

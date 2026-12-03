@@ -1,5 +1,3 @@
-import { CurrencyCode } from '../currency';
-
 const DECIMAL_AMOUNT_PATTERN = /^(-?)(\d+)(?:\.(\d+))?$/;
 
 const ZERO_MINOR_UNITS = BigInt('0');
@@ -12,7 +10,7 @@ export class MoneyValidationError extends Error {
 }
 
 export class CurrencyMismatchError extends Error {
-    public constructor(leftCurrency: CurrencyCode, rightCurrency: CurrencyCode) {
+    public constructor(leftCurrency: string, rightCurrency: string) {
         super(`Cannot operate on ${leftCurrency} and ${rightCurrency}.`);
         this.name = 'CurrencyMismatchError';
     }
@@ -32,9 +30,9 @@ export class Money {
     public readonly amount: string;
 
     /** ISO currency code associated with the amount. */
-    public readonly currency: CurrencyCode;
+    public readonly currency: string;
 
-    private constructor(currency: CurrencyCode, amount: string) {
+    private constructor(currency: string, amount: string) {
         this.currency = currency;
         this.amount = amount;
     }
@@ -46,7 +44,7 @@ export class Money {
      * @param amount Decimal string, with no more fractional digits than {@link Money.precision}.
      * @throws {MoneyValidationError} If amount is not a valid decimal string or exceeds {@link Money.precision}.
      */
-    public static create(currency: CurrencyCode, amount: string): Money {
+    public static create(currency: string, amount: string): Money {
         return new Money(currency, Money.formatMinorUnits(Money.parseAmountToMinorUnits(currency, amount)));
     }
 
@@ -114,7 +112,7 @@ export class Money {
         }
     }
 
-    private static parseAmountToMinorUnits(currency: CurrencyCode, amount: string): bigint {
+    private static parseAmountToMinorUnits(currency: string, amount: string): bigint {
         const [, sign, integerPart, fractionalPart = ''] = Money.parseDecimalAmount(amount);
         Money.assertFractionalPrecision(currency, fractionalPart);
 
@@ -138,7 +136,7 @@ export class Money {
         return match;
     }
 
-    private static assertFractionalPrecision(currency: CurrencyCode, fractionalPart: string): void {
+    private static assertFractionalPrecision(currency: string, fractionalPart: string): void {
         if (fractionalPart.length > Money.precision) {
             throw new MoneyValidationError(
                 `${currency} supports at most ${String(Money.precision)} decimal places.`,

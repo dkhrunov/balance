@@ -1,12 +1,11 @@
 import { AccountIcon } from '@balance/dto/accounts';
-import { CurrencyCode } from '@balance/dto/currencies';
 
 /** Application-layer account aggregate used by use cases and the repository. */
 export type AccountModel = {
     readonly id: string;
     readonly name: string;
     readonly icon: AccountIcon;
-    readonly currency: CurrencyCode;
+    readonly currency: string;
     readonly initialBalance: string;
     readonly version: number;
     readonly createdBy: string;

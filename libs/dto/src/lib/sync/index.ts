@@ -1,1 +1,1 @@
-export type { SchemaVersion, SyncContractPlaceholder } from './models/sync-placeholder';
+export type { SyncContractPlaceholder } from './models/sync-placeholder';

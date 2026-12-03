@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { Account, ACCOUNT_NAME_MAX_LENGTH, DEFAULT_ACCOUNT_ICON } from '@balance/dto/accounts';
-import { CurrencyCode } from '@balance/dto/currencies';
 import { Money, MoneyValidationError } from '@balance/domain/money';
 import { useTranslation } from 'react-i18next';
 import { currencyNameWithSymbol, useCurrencies } from '../../../../../entities/currency';
@@ -11,7 +10,7 @@ import { usePreferences } from '../../../../../shared/preferences';
 import { IconName, coerceIconName } from '../../../../../shared/ui/icon';
 
 export type AccountCurrencyItem = {
-    readonly id: CurrencyCode;
+    readonly id: string;
     readonly label: string;
 };
 
@@ -26,7 +25,7 @@ export type UseAccountFormResult = {
     readonly isEdit: boolean;
     readonly name: string;
     readonly icon: IconName;
-    readonly currency: CurrencyCode;
+    readonly currency: string;
     readonly initialBalance: string;
     readonly currencyItems: AccountCurrencyItem[];
     readonly currencyUnavailable: boolean;
@@ -34,7 +33,7 @@ export type UseAccountFormResult = {
     readonly isSubmitting: boolean;
     readonly setName: (value: string) => void;
     readonly setIcon: (value: IconName) => void;
-    readonly setCurrency: (value: CurrencyCode) => void;
+    readonly setCurrency: (value: string) => void;
     readonly setInitialBalance: (value: string) => void;
     readonly clearError: () => void;
     readonly submit: (event?: { preventDefault(): void }) => Promise<void>;
@@ -51,7 +50,7 @@ export function useAccountForm({ open, account, onClose, onSaved }: UseAccountFo
 
     const [name, setName] = useState('');
     const [icon, setIcon] = useState<IconName>(DEFAULT_ACCOUNT_ICON as IconName);
-    const [currencyCode, setCurrencyCode] = useState<CurrencyCode>('');
+    const [currencyCode, setCurrencyCode] = useState<string>('');
     const [initialBalance, setInitialBalance] = useState('0');
     const [error, setError] = useState<string | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);

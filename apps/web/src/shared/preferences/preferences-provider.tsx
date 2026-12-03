@@ -1,5 +1,4 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, ReactNode, useRef } from 'react';
-import { EntityId } from '@balance/dto/common';
 import { Locale, Theme, UserPreferences } from '@balance/dto/users';
 import { UserPreferencesApi } from '../api';
 import { useAuth } from '../auth';
@@ -11,17 +10,17 @@ import { applyTheme, isTheme, readTheme } from '../theme/theme';
 export interface IPreferences {
     readonly locale: Locale;
     readonly theme: Theme;
-    readonly accountOrder: readonly EntityId[];
+    readonly accountOrder: readonly string[];
     readonly isSyncing: boolean;
     readonly error: string | null;
     setLocale: (locale: Locale) => Promise<void>;
     setTheme: (theme: Theme) => Promise<void>;
-    setAccountOrder: (accountOrder: readonly EntityId[]) => Promise<void>;
+    setAccountOrder: (accountOrder: readonly string[]) => Promise<void>;
 }
 
 const PreferencesContext = createContext<IPreferences | null>(null);
 
-const EMPTY_ACCOUNT_ORDER: readonly EntityId[] = [];
+const EMPTY_ACCOUNT_ORDER: readonly string[] = [];
 
 /**
  * Owns locale + theme + account order: local cache for first paint, API as authority when authenticated.
@@ -32,7 +31,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     const { status } = useAuth();
     const [locale, setLocaleState] = useState<Locale>(readLocale);
     const [theme, setThemeState] = useState<Theme>(readTheme);
-    const [accountOrder, setAccountOrderState] = useState<readonly EntityId[]>(EMPTY_ACCOUNT_ORDER);
+    const [accountOrder, setAccountOrderState] = useState<readonly string[]>(EMPTY_ACCOUNT_ORDER);
     const [isSyncing, setIsSyncing] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const preferencesRef = useRef<UserPreferences>({ locale, theme, accountOrder });
@@ -144,7 +143,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     );
 
     const setAccountOrder = useCallback(
-        async (nextOrder: readonly EntityId[]): Promise<void> => {
+        async (nextOrder: readonly string[]): Promise<void> => {
             const previous = preferencesRef.current;
             const next = { ...previous, accountOrder: nextOrder };
 

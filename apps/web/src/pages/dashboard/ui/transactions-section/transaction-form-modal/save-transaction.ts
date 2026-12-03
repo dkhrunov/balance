@@ -1,6 +1,5 @@
 import { Account } from '@balance/dto/accounts';
 import { Category } from '@balance/dto/categories';
-import { CurrencyCode } from '@balance/domain/currency';
 import { IncomeExpenseType, Transaction } from '@balance/dto/transactions';
 import { TransactionsApi } from '../../../../../shared/api';
 
@@ -9,7 +8,7 @@ export type SaveTransactionInput = {
     readonly type: IncomeExpenseType;
     readonly accountId: Account['id'];
     readonly categoryId: Category['id'];
-    readonly currency: CurrencyCode;
+    readonly currency: string;
     readonly amount: string;
     readonly transactionDate: string;
     readonly description: string;

@@ -1,4 +1,3 @@
-import { CurrencyCode } from '@balance/domain/currency';
 import { TransactionType } from '@balance/domain/transactions';
 
 /**
@@ -7,5 +6,5 @@ import { TransactionType } from '@balance/domain/transactions';
 export type TransactionBalanceRecord = {
     type: TransactionType;
     amount: string;
-    currency: CurrencyCode;
+    currency: string;
 };

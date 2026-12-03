@@ -1,4 +1,3 @@
-import { CurrencyCode } from '../currency';
 import { Money } from '../money';
 import { TransactionType } from './transaction-type';
 
@@ -6,7 +5,7 @@ import { TransactionType } from './transaction-type';
 export type BalanceTransaction = {
     readonly type: TransactionType;
     readonly amount: string;
-    readonly currency: CurrencyCode;
+    readonly currency: string;
 };
 
 /**
@@ -53,7 +52,7 @@ export class AccountBalance {
      */
     public static derive(
         initialBalance: string,
-        currency: CurrencyCode,
+        currency: string,
         transactions: readonly BalanceTransaction[],
     ): string {
         let balance = Money.create(currency, initialBalance);
@@ -75,7 +74,7 @@ export class AccountBalance {
      * @param currency Shared currency for all amounts.
      * @param amounts Decimal strings (may be empty → `"0"` at currency precision).
      */
-    public static sumAmounts(currency: CurrencyCode, amounts: readonly string[]): string {
+    public static sumAmounts(currency: string, amounts: readonly string[]): string {
         let total = Money.create(currency, '0');
 
         for (const amount of amounts) {
@@ -93,7 +92,7 @@ export class AccountBalance {
      * @param types Types whose amounts are summed (e.g. only `EXPENSE`).
      */
     public static sumByTypes(
-        currency: CurrencyCode,
+        currency: string,
         transactions: readonly BalanceTransaction[],
         types: readonly TransactionType[],
     ): string {
@@ -116,7 +115,7 @@ export class AccountBalance {
      * @param currency Account currency.
      * @param amount Requested outbound amount (positive decimal string).
      */
-    public static hasSufficientFunds(currentBalance: string, currency: CurrencyCode, amount: string): boolean {
+    public static hasSufficientFunds(currentBalance: string, currency: string, amount: string): boolean {
         const available = Money.create(currency, currentBalance);
 
         return Money.compare(available, Money.create(currency, amount)) >= 0;

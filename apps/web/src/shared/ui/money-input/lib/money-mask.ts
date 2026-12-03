@@ -1,5 +1,4 @@
 import { Money, MoneyValidationError } from '@balance/domain/money';
-import { CurrencyCode } from '@balance/dto/currencies';
 import { Locale } from '@balance/dto/users';
 import { MaskedNumberOptions, MaskedPatternOptions } from 'imask';
 import { LOCALE_TAG } from '../../../i18n';
@@ -77,7 +76,7 @@ export function createMoneyMaskOptions(locale: Locale, prefix?: string): MaskedN
  *
  * @returns Canonical amount, `''` when empty, or `null` when incomplete/invalid.
  */
-export function canonicalAmountFromUnmasked(unmasked: string, currency: CurrencyCode): string | null {
+export function canonicalAmountFromUnmasked(unmasked: string, currency: string): string | null {
     if (unmasked.trim().length === 0) {
         return '';
     }
@@ -100,7 +99,7 @@ export function canonicalAmountFromUnmasked(unmasked: string, currency: Currency
 export function isSameMoneyAmount(
     unmaskedOrCanonical: string,
     canonicalValue: string,
-    currency: CurrencyCode,
+    currency: string,
 ): boolean {
     if (unmaskedOrCanonical === '' && canonicalValue === '') {
         return true;

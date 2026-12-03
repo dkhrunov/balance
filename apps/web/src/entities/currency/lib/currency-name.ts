@@ -1,4 +1,4 @@
-import { CurrencyCode, CurrencyItem } from '@balance/dto/currencies';
+import { CurrencyItem } from '@balance/dto/currencies';
 import { Locale } from '@balance/dto/users';
 import { LOCALE_TAG } from '../../../shared/i18n';
 
@@ -7,7 +7,7 @@ import { LOCALE_TAG } from '../../../shared/i18n';
  *
  * Returns `null` when the runtime cannot name `key`.
  */
-export function currencyName(currency: CurrencyCode, locale: Locale): string | null {
+export function currencyName(currency: string, locale: Locale): string | null {
     try {
         const name = new Intl.DisplayNames([LOCALE_TAG[locale]], { type: 'currency' }).of(currency);
 

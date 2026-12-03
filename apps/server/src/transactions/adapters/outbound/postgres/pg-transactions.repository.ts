@@ -16,14 +16,13 @@ import {
 import { TransactionBalanceRecord } from './records/transaction-balance.record';
 import { TransactionRecord } from './records/transaction.record';
 import { TransferType } from '@balance/dto/transactions';
-import { CurrencyCode } from '@balance/dto/currencies';
 
 type TransferLeg = {
     readonly type: TransferType;
     readonly accountId: string;
     readonly transferGroupId: string;
     readonly amount: string;
-    readonly currency: CurrencyCode;
+    readonly currency: string;
     readonly transactionDate: string;
     readonly description: string;
     readonly actorUserId: string;
