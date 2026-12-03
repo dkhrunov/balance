@@ -1,9 +1,15 @@
-import { createContext, useContext, useEffect, useMemo, useState, ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, ReactNode } from 'react';
 import { CurrencyItem } from '@balance/dto/currencies';
 import { CurrenciesApi } from '../../../shared/api';
 import { useAuth } from '../../../shared/auth';
 import { LoadState } from '../../../shared/lib/load-state';
-import { CURRENCIES_STORAGE_KEY, persistCurrencies, readCurrencies } from '../lib/currency';
+import {
+    commitCurrencies,
+    getCurrenciesSnapshot,
+    getServerCurrenciesSnapshot,
+    subscribeCurrencies,
+} from '../lib/currencies-cache-store';
+import { readCurrencies } from '../lib/currency';
 import { syncCurrencies } from '../lib/sync-currencies';
 
 /** Currencies for the signed-in session. */
@@ -41,32 +47,14 @@ function currencySymbol(items: readonly CurrencyItem[], key: string): string {
     return key;
 }
 
-const EMPTY_ITEMS: readonly CurrencyItem[] = [];
-
 /**
  * Shows cached currencies immediately, then revalidates them for an authenticated user.
  * A missing cache loads the full list. A failed check keeps the previous cache.
  */
 export function CurrenciesProvider({ children }: { children: ReactNode }) {
     const { status: authStatus } = useAuth();
-    const [items, setItems] = useState<readonly CurrencyItem[]>(
-        () => readCurrencies()?.items ?? EMPTY_ITEMS,
-    );
+    const items = useSyncExternalStore(subscribeCurrencies, getCurrenciesSnapshot, getServerCurrenciesSnapshot);
     const [fetchState, setFetchState] = useState<LoadState>('idle');
-
-    useEffect(() => {
-        const onStorage = (event: StorageEvent) => {
-            if (event.key !== CURRENCIES_STORAGE_KEY) {
-                return;
-            }
-
-            setItems(readCurrencies()?.items ?? EMPTY_ITEMS);
-        };
-
-        window.addEventListener('storage', onStorage);
-
-        return () => window.removeEventListener('storage', onStorage);
-    }, []);
 
     useEffect(() => {
         if (authStatus !== 'authenticated') {
@@ -90,8 +78,7 @@ export function CurrenciesProvider({ children }: { children: ReactNode }) {
             }
 
             if (result.status === 'replaced') {
-                persistCurrencies(result.currencies);
-                setItems(result.currencies.items);
+                commitCurrencies(result.currencies);
                 setFetchState('ready');
                 return;
             }

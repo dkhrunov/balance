@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { ReactNode } from 'react';
 import { vi } from 'vitest';
-import { persistCurrencies } from '../lib/currency';
+import { CURRENCIES_STORAGE_KEY, persistCurrencies } from '../lib/currency';
 import { CurrenciesProvider, useCurrencies } from './currency-provider';
 
 const api = vi.hoisted(() => ({
@@ -124,6 +124,19 @@ describe('CurrenciesProvider', () => {
         );
 
         expect(screen.getByText('₽|GBP')).toBeInTheDocument();
+    });
+
+    it('reads a cache published from another tab', async () => {
+        api.getCurrencies.mockRejectedValue(new Error('offline'));
+
+        renderDictionary();
+
+        expect(await screen.findByText('error:')).toBeInTheDocument();
+
+        persistCurrencies(cached);
+        window.dispatchEvent(new StorageEvent('storage', { key: CURRENCIES_STORAGE_KEY }));
+
+        expect(await screen.findByText('ready:EUR€,RUB₽,USD$')).toBeInTheDocument();
     });
 
     it('does not invent RUB, USD, or EUR when the cache is empty and the load fails', async () => {
