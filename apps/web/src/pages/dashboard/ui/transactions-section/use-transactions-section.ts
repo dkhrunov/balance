@@ -18,16 +18,18 @@ import {
     TransactionTableRow,
 } from './transactions-data-table/transaction-table-row';
 
-type ActiveForm =
-    | {
-          readonly kind: 'transaction';
-          readonly type: IncomeExpenseType;
-          readonly transaction: Transaction | null;
-      }
-    | {
-          readonly kind: 'transfer';
-          readonly transaction: Transaction | null;
-      };
+/** Income/expense dialog kept after close so the modal can animate out. */
+export type TransactionFormSession = {
+    readonly type: IncomeExpenseType;
+    readonly transaction: Transaction | null;
+};
+
+/** Transfer dialog kept after close so the modal can animate out. */
+export type TransferFormSession = {
+    readonly transaction: Transaction | null;
+};
+
+type OpenForm = 'transaction' | 'transfer';
 
 export type UseTransactionsSectionArgs = {
     readonly account: Account | null;
@@ -45,7 +47,9 @@ export type UseTransactionsSectionResult = {
     readonly headers: { readonly key: string; readonly header: string }[];
     readonly rows: TransactionTableRow[];
     readonly showSkeleton: boolean;
-    readonly activeForm: ActiveForm | null;
+    readonly openForm: OpenForm | null;
+    readonly transactionForm: TransactionFormSession | null;
+    readonly transferForm: TransferFormSession | null;
     readonly deleting: Transaction | null;
     readonly setTypeFilter: (filter: TypeFilter) => void;
     readonly openCreate: (intent: TransactionCreateIntent) => void;
@@ -71,7 +75,9 @@ export function useTransactionsSection({
     const { loadState: accountsLoadState } = useAccounts();
     const { income, expense, categoriesMap } = useCategories();
     const [typeFilter, setTypeFilter] = useState<TypeFilter>('all');
-    const [activeForm, setActiveForm] = useState<ActiveForm | null>(null);
+    const [openForm, setOpenForm] = useState<OpenForm | null>(null);
+    const [transactionForm, setTransactionForm] = useState<TransactionFormSession | null>(null);
+    const [transferForm, setTransferForm] = useState<TransferFormSession | null>(null);
     const [deleting, setDeleting] = useState<Transaction | null>(null);
 
     const showSkeleton =
@@ -146,24 +152,27 @@ export function useTransactionsSection({
 
     const openCreate = (intent: TransactionCreateIntent) => {
         if (intent === 'TRANSFER') {
-            setActiveForm({ kind: 'transfer', transaction: null });
+            setTransferForm({ transaction: null });
+            setOpenForm('transfer');
             return;
         }
 
-        setActiveForm({ kind: 'transaction', type: intent, transaction: null });
+        setTransactionForm({ type: intent, transaction: null });
+        setOpenForm('transaction');
     };
 
     const openEdit = (transaction: Transaction) => {
         if (transaction.type === 'TRANSFER_IN' || transaction.type === 'TRANSFER_OUT') {
-            setActiveForm({ kind: 'transfer', transaction });
+            setTransferForm({ transaction });
+            setOpenForm('transfer');
             return;
         }
 
-        setActiveForm({
-            kind: 'transaction',
+        setTransactionForm({
             type: transaction.type,
             transaction,
         });
+        setOpenForm('transaction');
     };
 
     return {
@@ -176,12 +185,14 @@ export function useTransactionsSection({
         headers,
         rows,
         showSkeleton,
-        activeForm,
+        openForm,
+        transactionForm,
+        transferForm,
         deleting,
         setTypeFilter,
         openCreate,
         openEdit,
-        closeForm: () => setActiveForm(null),
+        closeForm: () => setOpenForm(null),
         openDelete: setDeleting,
         closeDelete: () => setDeleting(null),
     };

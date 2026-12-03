@@ -83,11 +83,7 @@ export function TransactionsSection({
 
     const showError = !section.showSkeleton && transactionsLoadState === 'error';
 
-    const transactionForm =
-        account && section.activeForm?.kind === 'transaction' ? section.activeForm : null;
-
-    const transferForm =
-        account && section.activeForm?.kind === 'transfer' ? section.activeForm : null;
+    const transactionType = section.transactionForm?.type ?? 'EXPENSE';
 
     if (!account && !section.showSkeleton) {
         return (
@@ -140,38 +136,34 @@ export function TransactionsSection({
                 ) : null}
             </AsciiReveal>
 
-            {account && transactionForm ? (
-                <TransactionFormModal
-                    open
-                    type={transactionForm.type}
-                    account={account}
-                    categories={
-                        transactionForm.type === 'INCOME'
-                            ? section.incomeCategories
-                            : section.expenseCategories
-                    }
-                    transaction={transactionForm.transaction}
-                    onClose={section.closeForm}
-                    onSaved={onTransactionsChanged}
-                />
-            ) : null}
+            {account ? (
+                <>
+                    <TransactionFormModal
+                        open={section.openForm === 'transaction'}
+                        type={transactionType}
+                        account={account}
+                        categories={transactionType === 'INCOME' ? section.incomeCategories : section.expenseCategories}
+                        transaction={section.transactionForm?.transaction ?? null}
+                        onClose={section.closeForm}
+                        onSaved={onTransactionsChanged}
+                    />
 
-            {account && transferForm ? (
-                <TransferFormModal
-                    open
-                    account={account}
-                    transaction={transferForm.transaction}
-                    onClose={section.closeForm}
-                    onSaved={onTransactionsChanged}
-                />
-            ) : null}
+                    <TransferFormModal
+                        open={section.openForm === 'transfer'}
+                        account={account}
+                        transaction={section.transferForm?.transaction ?? null}
+                        onClose={section.closeForm}
+                        onSaved={onTransactionsChanged}
+                    />
 
-            <TransactionDeleteModal
-                open={section.deleting !== null}
-                transaction={section.deleting}
-                onClose={section.closeDelete}
-                onDeleted={onTransactionsChanged}
-            />
+                    <TransactionDeleteModal
+                        open={section.deleting !== null}
+                        transaction={section.deleting}
+                        onClose={section.closeDelete}
+                        onDeleted={onTransactionsChanged}
+                    />
+                </>
+            ) : null}
         </section>
     );
 }
