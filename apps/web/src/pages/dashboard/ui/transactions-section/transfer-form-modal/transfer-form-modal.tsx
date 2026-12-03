@@ -2,7 +2,6 @@ import {
     ComposedModal,
     FluidDatePickerInput,
     FluidTextArea,
-    FluidTextInput,
     InlineNotification,
     ModalBody,
     ModalFooter,
@@ -98,14 +97,19 @@ export function TransferFormModal({
                             hideCloseButton
                         />
                     ) : null}
-                    <FluidTextInput
+                    <FluidTypedDropdown<TransferAccountItem>
                         id="transfer-this-account"
-                        labelText={
+                        titleText={
                             isOutbound
                                 ? t('transactions.fields.fromAccount')
                                 : t('transactions.fields.toAccount')
                         }
-                        value={account.name}
+                        label={t('transactions.fields.fromAccount')}
+                        items={[]}
+                        itemToString={(item) => item?.label ?? ''}
+                        itemToElement={renderAccountItem}
+                        selectedItem={{ id: account.id, label: account.name, icon: account.icon }}
+                        renderSelectedItem={renderAccountItem}
                         readOnly
                     />
                     <FluidTypedDropdown<TransferAccountItem>
