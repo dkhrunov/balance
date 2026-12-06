@@ -13,10 +13,7 @@ import { LoadState } from '../../../../shared/lib/load-state';
 import { usePreferences } from '../../../../shared/preferences';
 import { TransactionCreateIntent } from './transaction-create-intent';
 import { FilterItem, TypeFilter } from './transaction-filters';
-import {
-    TRANSACTION_TABLE_HEADER_KEYS,
-    TransactionTableRow,
-} from './transactions-data-table/transaction-table-row';
+import { TRANSACTION_TABLE_HEADER_KEYS, TransactionTableRow } from './transactions-data-table/transaction-table-row';
 
 /** Income/expense dialog kept after close so the modal can animate out. */
 export type TransactionFormSession = {
@@ -113,17 +110,12 @@ export function useTransactionsSection({
     );
 
     const rows = useMemo((): TransactionTableRow[] => {
-        const filtered = transactions.filter(
-            (transaction) => typeFilter === 'all' || transaction.type === typeFilter,
-        );
+        const filtered = transactions.filter((transaction) => typeFilter === 'all' || transaction.type === typeFilter);
 
         // Client-side type filter until BE query supports type + pagination.
         return filtered.map((transaction) => {
-            const category = transaction.categoryId
-                ? categoriesMap.get(transaction.categoryId)
-                : null;
-            const isTransfer =
-                transaction.type === 'TRANSFER_IN' || transaction.type === 'TRANSFER_OUT';
+            const category = transaction.categoryId ? categoriesMap.get(transaction.categoryId) : null;
+            const isTransfer = transaction.type === 'TRANSFER_IN' || transaction.type === 'TRANSFER_OUT';
             const isPositive = AccountBalance.isIncreasingType(transaction.type);
             const formatted = formatMoney(
                 transaction.amount,
@@ -175,6 +167,12 @@ export function useTransactionsSection({
         setOpenForm('transaction');
     };
 
+    const closeForm = () => setOpenForm(null);
+
+    const openDelete = (transaction: Transaction) => setDeleting(transaction);
+
+    const closeDelete = () => setDeleting(null);
+
     return {
         incomeCategories: income,
         expenseCategories: expense,
@@ -192,8 +190,8 @@ export function useTransactionsSection({
         setTypeFilter,
         openCreate,
         openEdit,
-        closeForm: () => setOpenForm(null),
-        openDelete: setDeleting,
-        closeDelete: () => setDeleting(null),
+        closeForm,
+        openDelete,
+        closeDelete,
     };
 }

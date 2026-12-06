@@ -32,6 +32,30 @@ export function useCategoriesSection(): UseCategoriesSectionResult {
     const [editing, setEditing] = useState<Category | null>(null);
     const [deleting, setDeleting] = useState<Category | null>(null);
 
+    const reload = () => reloadCategories();
+
+    const openCreate = (type: CategoryType) => {
+        setEditing(null);
+        setCreating({ type });
+        setFormOpen(true);
+    };
+
+    const openEdit = (category: Category) => {
+        setCreating(null);
+        setEditing(category);
+        setFormOpen(true);
+    };
+
+    const closeForm = () => setFormOpen(false);
+
+    const openDelete = (category: Category) => setDeleting(category);
+
+    const closeDelete = () => setDeleting(null);
+
+    const applySaved = (saved: Category) => upsertCategory(saved);
+
+    const applyDeleted = (deleted: Category) => removeCategory(deleted.id);
+
     return {
         income: income,
         expense: expense,
@@ -41,33 +65,13 @@ export function useCategoriesSection(): UseCategoriesSectionResult {
         creating,
         editing,
         deleting,
-        reload: () => {
-            return reloadCategories();
-        },
-        openCreate: (type) => {
-            setEditing(null);
-            setCreating({ type });
-            setFormOpen(true);
-        },
-        openEdit: (category) => {
-            setCreating(null);
-            setEditing(category);
-            setFormOpen(true);
-        },
-        closeForm: () => {
-            setFormOpen(false);
-        },
-        openDelete: (category) => {
-            setDeleting(category);
-        },
-        closeDelete: () => {
-            setDeleting(null);
-        },
-        applySaved: (saved) => {
-            upsertCategory(saved);
-        },
-        applyDeleted: (deleted) => {
-            removeCategory(deleted.id);
-        },
+        reload,
+        openCreate,
+        openEdit,
+        closeForm,
+        openDelete,
+        closeDelete,
+        applySaved,
+        applyDeleted,
     };
 }
