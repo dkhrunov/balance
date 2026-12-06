@@ -32,13 +32,12 @@ export function useAccountsSection(): UseAccountsSectionResult {
     const { accounts, loadState, loadError, reloadAccounts } = useAccounts();
     const { setAccountOrder } = usePreferences();
 
-    const [isReordering, setIsReordering] = useState(false);
     const [formOpen, setFormOpen] = useState(false);
     const [reorderOpen, setReorderOpen] = useState(false);
     const [editing, setEditing] = useState<Account | null>(null);
     const [deleting, setDeleting] = useState<Account | null>(null);
 
-    const showSkeleton = loadState === 'loading' || isReordering;
+    const showSkeleton = loadState === 'loading';
 
     const openCreate = () => {
         setEditing(null);
@@ -60,15 +59,7 @@ export function useAccountsSection(): UseAccountsSectionResult {
 
     const closeReorder = () => setReorderOpen(false);
 
-    const saveReorder = async (orderedIds: readonly Account['id'][]) => {
-        setIsReordering(true);
-
-        try {
-            await setAccountOrder(orderedIds);
-        } finally {
-            setIsReordering(false);
-        }
-    };
+    const saveReorder = (orderedIds: readonly Account['id'][]) => setAccountOrder(orderedIds);
 
     return {
         accounts,
