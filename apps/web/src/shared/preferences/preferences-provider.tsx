@@ -6,21 +6,22 @@ import { applyLocale, isLocale, readLocale } from '../i18n';
 // Import theme primitives directly (not the segment barrel) to avoid a cycle with
 // `useActiveTheme` in `shared/theme`, which depends on this provider.
 import { applyTheme, isTheme, readTheme } from '../theme/theme';
+import { Account } from '@balance/dto/accounts';
 
 export interface IPreferences {
     readonly locale: Locale;
     readonly theme: Theme;
-    readonly accountOrder: readonly string[];
+    readonly accountOrder: Account['id'][];
     readonly isSyncing: boolean;
     readonly error: string | null;
     setLocale: (locale: Locale) => Promise<void>;
     setTheme: (theme: Theme) => Promise<void>;
-    setAccountOrder: (accountOrder: readonly string[]) => Promise<void>;
+    setAccountOrder: (accountOrder: Account['id'][]) => Promise<void>;
 }
 
 const PreferencesContext = createContext<IPreferences | null>(null);
 
-const EMPTY_ACCOUNT_ORDER: readonly string[] = [];
+const EMPTY_ACCOUNT_ORDER: Account['id'][] = [];
 
 /**
  * Owns locale + theme + account order: local cache for first paint, API as authority when authenticated.
@@ -31,7 +32,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     const { status } = useAuth();
     const [locale, setLocaleState] = useState<Locale>(readLocale);
     const [theme, setThemeState] = useState<Theme>(readTheme);
-    const [accountOrder, setAccountOrderState] = useState<readonly string[]>(EMPTY_ACCOUNT_ORDER);
+    const [accountOrder, setAccountOrderState] = useState<Account['id'][]>(EMPTY_ACCOUNT_ORDER);
     const [isSyncing, setIsSyncing] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const preferencesRef = useRef<UserPreferences>({ locale, theme, accountOrder });
@@ -140,7 +141,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     );
 
     const setAccountOrder = useCallback(
-        async (nextOrder: readonly string[]): Promise<void> => {
+        async (nextOrder: Account['id'][]): Promise<void> => {
             const previous = preferencesRef.current;
             const next = { ...previous, accountOrder: nextOrder };
 

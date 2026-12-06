@@ -12,12 +12,12 @@ import { useTranslation } from 'react-i18next';
 import { useModalSession } from '../../../../../shared/lib/use-modal-session';
 import { resolveIcon } from '../../../../../shared/ui/icon';
 import styles from './account-reorder-modal.module.scss';
+import { useAccounts } from '../../../../../entities/account';
 
 type AccountReorderModalProps = {
     readonly open: boolean;
     readonly accounts: readonly Account[];
     readonly onClose: () => void;
-    readonly onSave: (orderedIds: readonly Account['id'][]) => Promise<void>;
 };
 
 type ContainedListItemProps = ComponentProps<typeof ContainedListItem>;
@@ -40,13 +40,16 @@ function DraggableContainedListItem(props: DraggableContainedListItemProps) {
  * Modal to reorder dashboard account tiles via drag-and-drop on a ContainedList.
  * The modal instance stays mounted. Order resets when the dialog opens or the account ids change.
  */
-export function AccountReorderModal({ open, accounts, onClose, onSave }: AccountReorderModalProps) {
-    const { t } = useTranslation();
+export function AccountReorderModal({ open, accounts, onClose }: AccountReorderModalProps) {
     const modalId = accounts.map((account) => account.id).join('\0');
+
+    const { t } = useTranslation();
+    const { reorderAccounts } = useAccounts();
+    const isModalChanged = useModalSession(open, modalId);
+
     const [order, setOrder] = useState<readonly Account[]>(accounts);
     const [draggingId, setDraggingId] = useState<Account['id'] | null>(null);
     const [isSaving, setIsSaving] = useState(false);
-    const isModalChanged = useModalSession(open, modalId);
 
     if (isModalChanged) {
         setOrder(accounts);
@@ -92,7 +95,10 @@ export function AccountReorderModal({ open, accounts, onClose, onSave }: Account
         setIsSaving(true);
 
         try {
-            await onSave(order.map((account) => account.id));
+            const accountIds = order.map((account) => account.id);
+
+            await reorderAccounts(accountIds);
+
             onClose();
         } finally {
             setIsSaving(false);

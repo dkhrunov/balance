@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Account } from '@balance/dto/accounts';
 import { useAccounts } from '../../../../entities/account';
 import { LoadState } from '../../../../shared/lib/load-state';
-import { usePreferences } from '../../../../shared/preferences';
 
 export type UseAccountsSectionResult = {
     readonly accounts: readonly Account[];
@@ -21,7 +20,6 @@ export type UseAccountsSectionResult = {
     readonly closeForm: () => void;
     readonly closeDelete: () => void;
     readonly closeReorder: () => void;
-    readonly saveReorder: (orderedIds: readonly Account['id'][]) => Promise<void>;
 };
 
 /**
@@ -30,7 +28,6 @@ export type UseAccountsSectionResult = {
  */
 export function useAccountsSection(): UseAccountsSectionResult {
     const { accounts, loadState, loadError, reloadAccounts } = useAccounts();
-    const { setAccountOrder } = usePreferences();
 
     const [formOpen, setFormOpen] = useState(false);
     const [reorderOpen, setReorderOpen] = useState(false);
@@ -59,8 +56,6 @@ export function useAccountsSection(): UseAccountsSectionResult {
 
     const closeReorder = () => setReorderOpen(false);
 
-    const saveReorder = (orderedIds: readonly Account['id'][]) => setAccountOrder(orderedIds);
-
     return {
         accounts,
         loadState: loadState,
@@ -78,6 +73,5 @@ export function useAccountsSection(): UseAccountsSectionResult {
         closeForm,
         closeDelete,
         closeReorder,
-        saveReorder,
     };
 }

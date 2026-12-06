@@ -29,6 +29,7 @@ export interface IAccounts {
     createAccount: (request: CreateAccountRequest) => Promise<Account>;
     updateAccount: (accountId: Account['id'], request: UpdateAccountRequest) => Promise<Account>;
     deleteAccount: (accountId: Account['id'], request: DeleteAccountRequest) => Promise<Account>;
+    reorderAccounts: (accountIds: Account['id'][]) => Promise<void>;
 }
 
 const AccountsContext = createContext<IAccounts | null>(null);
@@ -44,7 +45,7 @@ const EMPTY_MAP: ReadonlyMap<Account['id'], Account> = new Map();
 export function AccountsProvider({ children }: { children: ReactNode }) {
     const { t } = useTranslation();
     const { status: authStatus } = useAuth();
-    const { accountOrder } = usePreferences();
+    const { accountOrder, setAccountOrder } = usePreferences();
     const [accounts, setAccounts] = useState<readonly Account[]>(EMPTY);
     const [loadState, setLoadState] = useState<LoadState>('idle');
     const [loadError, setLoadError] = useState<string | null>(null);
@@ -150,6 +151,10 @@ export function AccountsProvider({ children }: { children: ReactNode }) {
         [removeAccount],
     );
 
+    const reorderAccounts = useCallback((accountIds: Account['id'][]) => {
+        return setAccountOrder(accountIds);
+    }, [setAccountOrder]);
+
     const sortedAccounts = useMemo(
         () => sortAccountsByPreference(accounts, accountOrder),
         [accounts, accountOrder],
@@ -170,8 +175,9 @@ export function AccountsProvider({ children }: { children: ReactNode }) {
             createAccount,
             updateAccount,
             deleteAccount,
+            reorderAccounts,
         }),
-        [sortedAccounts, accountsMap, loadState, loadError, reloadAccounts, createAccount, updateAccount, deleteAccount],
+        [sortedAccounts, accountsMap, loadState, loadError, reloadAccounts, createAccount, updateAccount, deleteAccount, reorderAccounts],
     );
 
     return <AccountsContext.Provider value={value}>{children}</AccountsContext.Provider>;

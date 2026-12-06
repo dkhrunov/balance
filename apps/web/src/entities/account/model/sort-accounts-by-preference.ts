@@ -8,7 +8,7 @@ import { Account } from '@balance/dto/accounts';
  */
 export function sortAccountsByPreference<T extends { readonly id: Account['id'] }>(
     accounts: readonly T[],
-    preferredOrder: readonly Account['id'][],
+    preferredOrder: Account['id'][],
 ): readonly T[] {
     if (accounts.length === 0) {
         return accounts;

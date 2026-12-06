@@ -7,5 +7,5 @@ import { Locale, Theme } from '@balance/dto/users';
 export type UserPreferencesModel = {
     readonly locale: Locale;
     readonly theme: Theme;
-    readonly accountOrder: readonly string[];
+    readonly accountOrder: string[];
 };

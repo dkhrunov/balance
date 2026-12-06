@@ -135,7 +135,6 @@ export function AccountsSection({
                 open={section.reorderOpen}
                 accounts={section.accounts}
                 onClose={section.closeReorder}
-                onSave={section.saveReorder}
             />
 
             <AccountDeleteModal

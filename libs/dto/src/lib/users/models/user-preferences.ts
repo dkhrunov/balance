@@ -1,3 +1,4 @@
+import { Account } from '../../accounts';
 import { Locale } from './locale';
 import { Theme } from './theme';
 
@@ -9,5 +10,5 @@ export interface UserPreferences {
      * Preferred display order of account ids for the dashboard carousel.
      * Unknown or deleted ids are ignored by clients; missing accounts are appended.
      */
-    readonly accountOrder: readonly string[];
+    readonly accountOrder: Account['id'][];
 }
