@@ -4,6 +4,7 @@ import { Category } from '@balance/dto/categories';
 import { TRANSACTION_DESCRIPTION_MAX_LENGTH, IncomeExpenseType, Transaction } from '@balance/dto/transactions';
 import { useTranslation } from 'react-i18next';
 import { ApiError } from '../../../../../shared/api/api-error';
+import { useModalSession } from '../../../../../shared/lib/use-modal-session';
 import { todayIsoDate } from '../../../lib/iso-date';
 import { validateTransactionAmount } from '../../../model/validate-transaction-amount';
 import { saveTransaction } from './save-transaction';
@@ -58,26 +59,21 @@ export function useTransactionForm({
     const { t } = useTranslation();
     const type = initialTransactionType(transaction, createType);
     const modalId = `${account.id}:${transaction?.id ?? type}`;
-    const [seen, setSeen] = useState({ open, modalId });
     const [categoryId, setCategoryId] = useState<Category['id'] | null>(() => transaction?.categoryId ?? null);
     const [amount, setAmount] = useState(() => transaction?.amount ?? '');
-    const [transactionDate, setTransactionDate] = useState(
-        () => transaction?.transactionDate ?? todayIsoDate(),
-    );
+    const [transactionDate, setTransactionDate] = useState(() => transaction?.transactionDate ?? todayIsoDate());
     const [description, setDescription] = useState(() => transaction?.description ?? '');
     const [error, setError] = useState<string | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const isModalChanged = useModalSession(open, modalId);
 
-    if (open && (seen.open !== open || seen.modalId !== modalId)) {
-        setSeen({ open, modalId });
+    if (isModalChanged) {
         setCategoryId(transaction?.categoryId ?? null);
         setAmount(transaction?.amount ?? '');
         setTransactionDate(transaction?.transactionDate ?? todayIsoDate());
         setDescription(transaction?.description ?? '');
         setError(null);
         setIsSubmitting(false);
-    } else if (!open && seen.open) {
-        setSeen({ open, modalId });
     }
 
     const categoryItems: TransactionCategoryItem[] = useMemo(
@@ -161,10 +157,7 @@ export function useTransactionForm({
     };
 }
 
-function initialTransactionType(
-    transaction: Transaction | null,
-    createType: IncomeExpenseType,
-): IncomeExpenseType {
+function initialTransactionType(transaction: Transaction | null, createType: IncomeExpenseType): IncomeExpenseType {
     if (!transaction) {
         return createType;
     }

@@ -6,6 +6,7 @@ import { currencyNameWithSymbol, useCurrencies } from '../../../../../entities/c
 import { AccountsApi } from '../../../../../shared/api';
 import { ApiError } from '../../../../../shared/api/api-error';
 import { useAuth } from '../../../../../shared/auth';
+import { useModalSession } from '../../../../../shared/lib/use-modal-session';
 import { usePreferences } from '../../../../../shared/preferences';
 import { IconName, coerceIconName } from '../../../../../shared/ui/icon';
 
@@ -42,38 +43,28 @@ export type UseAccountFormResult = {
 /**
  * Create/edit account form state and submit.
  */
-export function useAccountForm({
-    open,
-    account,
-    onClose,
-    onSaved,
-}: UseAccountFormArgs): UseAccountFormResult {
+export function useAccountForm({ open, account, onClose, onSaved }: UseAccountFormArgs): UseAccountFormResult {
     const { t } = useTranslation();
     const { locale } = usePreferences();
     const { user } = useAuth();
     const currencies = useCurrencies();
     const modalId = account?.id ?? 'new';
 
-    const [seen, setSeen] = useState({ open, modalId });
     const [name, setName] = useState(() => account?.name ?? '');
     const [icon, setIcon] = useState<IconName>(() => coerceIconName(account?.icon ?? DEFAULT_ACCOUNT_ICON));
-    const [pickedCurrency, setPickedCurrency] = useState<string | null>(() =>
-        account ? account.currency : null,
-    );
+    const [pickedCurrency, setPickedCurrency] = useState<string | null>(() => (account ? account.currency : null));
     const [initialBalance, setInitialBalance] = useState(() => account?.initialBalance ?? '0');
     const [error, setError] = useState<string | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const isModalChanged = useModalSession(open, modalId);
 
-    if (open && (seen.open !== open || seen.modalId !== modalId)) {
-        setSeen({ open, modalId });
+    if (isModalChanged) {
         setName(account?.name ?? '');
         setIcon(coerceIconName(account?.icon ?? DEFAULT_ACCOUNT_ICON));
         setPickedCurrency(account ? account.currency : null);
         setInitialBalance(account?.initialBalance ?? '0');
         setError(null);
         setIsSubmitting(false);
-    } else if (!open && seen.open) {
-        setSeen({ open, modalId });
     }
 
     const isEdit = account !== null;

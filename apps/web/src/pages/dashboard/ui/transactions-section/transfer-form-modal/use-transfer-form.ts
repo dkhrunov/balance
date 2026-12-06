@@ -4,6 +4,7 @@ import { TRANSACTION_DESCRIPTION_MAX_LENGTH, Transaction, TransferType } from '@
 import { useTranslation } from 'react-i18next';
 import { useAccounts } from '../../../../../entities/account';
 import { ApiError } from '../../../../../shared/api/api-error';
+import { useModalSession } from '../../../../../shared/lib/use-modal-session';
 import { todayIsoDate } from '../../../lib/iso-date';
 import { validateTransactionAmount } from '../../../model/validate-transaction-amount';
 import { saveTransfer } from './save-transfer';
@@ -54,24 +55,21 @@ export function useTransferForm({
     const { accounts } = useAccounts();
     const type: TransferType = transaction?.type === 'TRANSFER_IN' ? 'TRANSFER_IN' : 'TRANSFER_OUT';
     const modalId = `${account.id}:${transaction?.id ?? 'new'}`;
-    const [seen, setSeen] = useState({ open, modalId });
     const [pickedOtherAccountId, setOtherAccountId] = useState<Account['id'] | null>(null);
     const [amount, setAmount] = useState(() => transaction?.amount ?? '');
     const [transactionDate, setTransactionDate] = useState(() => transaction?.transactionDate ?? todayIsoDate());
     const [description, setDescription] = useState(() => transaction?.description ?? '');
     const [error, setError] = useState<string | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const isModalChanged = useModalSession(open, modalId);
 
-    if (open && (seen.open !== open || seen.modalId !== modalId)) {
-        setSeen({ open, modalId });
+    if (isModalChanged) {
         setOtherAccountId(null);
         setAmount(transaction?.amount ?? '');
         setTransactionDate(transaction?.transactionDate ?? todayIsoDate());
         setDescription(transaction?.description ?? '');
         setError(null);
         setIsSubmitting(false);
-    } else if (!open && seen.open) {
-        setSeen({ open, modalId });
     }
 
     const transferTargets: TransferAccountItem[] = useMemo(

@@ -3,6 +3,7 @@ import { CATEGORY_NAME_MAX_LENGTH, Category, CategoryType, DEFAULT_CATEGORY_ICON
 import { useTranslation } from 'react-i18next';
 import { CategoriesApi } from '../../../../../shared/api';
 import { ApiError } from '../../../../../shared/api/api-error';
+import { useModalSession } from '../../../../../shared/lib/use-modal-session';
 import { IconName, coerceIconName } from '../../../../../shared/ui/icon';
 
 export type UseCategoryFormArgs = {
@@ -39,20 +40,17 @@ export function useCategoryForm({
     const { t } = useTranslation();
     const modalId = editing?.id ?? `new:${creating?.type}`;
 
-    const [seen, setSeen] = useState({ open, modalId });
     const [name, setName] = useState(() => editing?.name ?? '');
     const [icon, setIcon] = useState<IconName>(() => coerceIconName(editing?.icon ?? DEFAULT_CATEGORY_ICON));
     const [error, setError] = useState<string | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const isModalChanged = useModalSession(open, modalId);
 
-    if (open && (seen.open !== open || seen.modalId !== modalId)) {
-        setSeen({ open, modalId });
+    if (isModalChanged) {
         setName(editing?.name ?? '');
         setIcon(coerceIconName(editing?.icon ?? DEFAULT_CATEGORY_ICON));
         setError(null);
         setIsSubmitting(false);
-    } else if (!open && seen.open) {
-        setSeen({ open, modalId });
     }
 
     const isEdit = editing !== null;

@@ -9,6 +9,7 @@ import {
 } from '@carbon/react';
 import { Account } from '@balance/dto/accounts';
 import { useTranslation } from 'react-i18next';
+import { useModalSession } from '../../../../../shared/lib/use-modal-session';
 import { resolveIcon } from '../../../../../shared/ui/icon';
 import styles from './account-reorder-modal.module.scss';
 
@@ -42,18 +43,15 @@ function DraggableContainedListItem(props: DraggableContainedListItemProps) {
 export function AccountReorderModal({ open, accounts, onClose, onSave }: AccountReorderModalProps) {
     const { t } = useTranslation();
     const modalId = accounts.map((account) => account.id).join('\0');
-    const [seen, setSeen] = useState({ open, modalId });
     const [order, setOrder] = useState<readonly Account[]>(accounts);
     const [draggingId, setDraggingId] = useState<Account['id'] | null>(null);
     const [isSaving, setIsSaving] = useState(false);
+    const isModalChanged = useModalSession(open, modalId);
 
-    if (open && (seen.open !== open || seen.modalId !== modalId)) {
-        setSeen({ open, modalId });
+    if (isModalChanged) {
         setOrder(accounts);
         setDraggingId(null);
         setIsSaving(false);
-    } else if (!open && seen.open) {
-        setSeen({ open, modalId });
     }
 
     const move = (fromIndex: number, toIndex: number) => {
