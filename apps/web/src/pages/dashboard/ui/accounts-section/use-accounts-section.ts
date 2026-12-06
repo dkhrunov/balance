@@ -4,10 +4,6 @@ import { useAccounts } from '../../../../entities/account';
 import { LoadState } from '../../../../shared/lib/load-state';
 import { usePreferences } from '../../../../shared/preferences';
 
-export type UseAccountsSectionArgs = {
-    readonly onSelectAccountId: (accountId: Account['id'] | null) => void;
-};
-
 export type UseAccountsSectionResult = {
     readonly accounts: readonly Account[];
     readonly loadState: LoadState;
@@ -20,22 +16,20 @@ export type UseAccountsSectionResult = {
     readonly reload: () => Promise<void>;
     readonly openCreate: () => void;
     readonly openEdit: (account: Account) => void;
+    readonly openDelete: (account: Account) => void;
     readonly openReorder: () => void;
     readonly closeForm: () => void;
-    readonly closeReorder: () => void;
     readonly closeDelete: () => void;
-    readonly openDelete: (account: Account) => void;
-    readonly applySaved: (saved: Account) => void;
-    readonly applyDeleted: (deleted: Account) => void;
+    readonly closeReorder: () => void;
     readonly saveReorder: (orderedIds: readonly Account['id'][]) => Promise<void>;
 };
 
 /**
- * Accounts strip UI state: modals and reorder.
- * Which account is selected is owned by the dashboard page.
+ * Accounts strip UI state: which modal is open, and saving the preferred order.
+ * Catalog writes go through {@link useAccounts}. Which account is selected is owned by the dashboard page.
  */
-export function useAccountsSection({ onSelectAccountId }: UseAccountsSectionArgs): UseAccountsSectionResult {
-    const { accounts, loadState, loadError, reloadAccounts, upsertAccount, removeAccount } = useAccounts();
+export function useAccountsSection(): UseAccountsSectionResult {
+    const { accounts, loadState, loadError, reloadAccounts } = useAccounts();
     const { setAccountOrder } = usePreferences();
 
     const [isReordering, setIsReordering] = useState(false);
@@ -46,14 +40,25 @@ export function useAccountsSection({ onSelectAccountId }: UseAccountsSectionArgs
 
     const showSkeleton = loadState === 'loading' || isReordering;
 
-    const applySaved = (saved: Account) => {
-        upsertAccount(saved);
-        onSelectAccountId(saved.id);
+    const openCreate = () => {
+        setEditing(null);
+        setFormOpen(true);
     };
 
-    const applyDeleted = (deleted: Account) => {
-        removeAccount(deleted.id);
+    const openEdit = (account: Account) => {
+        setEditing(account);
+        setFormOpen(true);
     };
+
+    const openDelete = (account: Account) => setDeleting(account);
+
+    const openReorder = () => setReorderOpen(true);
+
+    const closeForm = () => setFormOpen(false);
+
+    const closeDelete = () => setDeleting(null);
+
+    const closeReorder = () => setReorderOpen(false);
 
     const saveReorder = async (orderedIds: readonly Account['id'][]) => {
         setIsReordering(true);
@@ -75,23 +80,13 @@ export function useAccountsSection({ onSelectAccountId }: UseAccountsSectionArgs
         editing,
         deleting,
         reload: reloadAccounts,
-        openCreate: () => {
-            setEditing(null);
-            setFormOpen(true);
-        },
-        openEdit: (account) => {
-            setEditing(account);
-            setFormOpen(true);
-        },
-        openReorder: () => setReorderOpen(true),
-        closeForm: () => {
-            setFormOpen(false);
-        },
-        closeReorder: () => setReorderOpen(false),
-        closeDelete: () => setDeleting(null),
-        openDelete: setDeleting,
-        applySaved,
-        applyDeleted,
+        openCreate,
+        openEdit,
+        openDelete,
+        openReorder,
+        closeForm,
+        closeDelete,
+        closeReorder,
         saveReorder,
     };
 }

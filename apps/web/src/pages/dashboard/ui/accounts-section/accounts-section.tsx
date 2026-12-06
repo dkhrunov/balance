@@ -26,7 +26,6 @@ type AccountsSectionProps = {
 
 /**
  * Dashboard accounts strip: carousel of accounts with create/edit/delete modals.
- * Catalog data comes from the accounts entity provider via {@link useAccountsSection}.
  */
 export function AccountsSection({
     selectedAccountId,
@@ -34,7 +33,7 @@ export function AccountsSection({
     onSelectAccountId,
 }: AccountsSectionProps) {
     const { t } = useTranslation();
-    const section = useAccountsSection({ onSelectAccountId });
+    const section = useAccountsSection();
 
     const revealRef = useRef<AsciiRevealHandle>(null);
 
@@ -129,7 +128,7 @@ export function AccountsSection({
                 open={section.formOpen}
                 account={section.editing}
                 onClose={section.closeForm}
-                onSaved={section.applySaved}
+                onSaved={(account) => onSelectAccountId(account.id)}
             />
 
             <AccountReorderModal
@@ -143,7 +142,6 @@ export function AccountsSection({
                 open={section.deleting !== null}
                 account={section.deleting}
                 onClose={section.closeDelete}
-                onDeleted={section.applyDeleted}
             />
         </section>
     );

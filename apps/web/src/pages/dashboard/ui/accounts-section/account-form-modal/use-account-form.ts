@@ -2,8 +2,8 @@ import { useMemo, useState } from 'react';
 import { Account, ACCOUNT_NAME_MAX_LENGTH, DEFAULT_ACCOUNT_ICON } from '@balance/dto/accounts';
 import { Money, MoneyValidationError } from '@balance/domain/money';
 import { useTranslation } from 'react-i18next';
+import { useAccounts } from '../../../../../entities/account';
 import { currencyNameWithSymbol, useCurrencies } from '../../../../../entities/currency';
-import { AccountsApi } from '../../../../../shared/api';
 import { ApiError } from '../../../../../shared/api/api-error';
 import { useAuth } from '../../../../../shared/auth';
 import { useModalSession } from '../../../../../shared/lib/use-modal-session';
@@ -47,6 +47,7 @@ export function useAccountForm({ open, account, onClose, onSaved }: UseAccountFo
     const { t } = useTranslation();
     const { locale } = usePreferences();
     const { user } = useAuth();
+    const { createAccount, updateAccount } = useAccounts();
     const currencies = useCurrencies();
     const modalId = account?.id ?? 'new';
 
@@ -105,14 +106,19 @@ export function useAccountForm({ open, account, onClose, onSaved }: UseAccountFo
         setIsSubmitting(true);
 
         try {
-            const saved = await saveAccount({
-                isEdit,
-                account,
-                name: trimmedName,
-                icon,
-                currency: currencyCode,
-                initialBalance,
-            });
+            const saved =
+                isEdit && account
+                    ? await updateAccount(account.id, {
+                          name: trimmedName,
+                          icon,
+                          version: account.version,
+                      })
+                    : await createAccount({
+                          name: trimmedName,
+                          currency: currencyCode,
+                          initialBalance: Money.create(currencyCode, initialBalance || '0').amount,
+                          icon,
+                      });
 
             onSaved(saved);
             onClose();
@@ -149,30 +155,6 @@ export function useAccountForm({ open, account, onClose, onSaved }: UseAccountFo
         clearError: () => setError(null),
         submit,
     };
-}
-
-function saveAccount(input: {
-    readonly isEdit: boolean;
-    readonly account: Account | null;
-    readonly name: string;
-    readonly icon: IconName;
-    readonly currency: string;
-    readonly initialBalance: string;
-}): Promise<Account> {
-    if (input.isEdit && input.account) {
-        return AccountsApi.updateAccount(input.account.id, {
-            name: input.name,
-            icon: input.icon,
-            version: input.account.version,
-        });
-    }
-
-    return AccountsApi.createAccount({
-        name: input.name,
-        currency: input.currency,
-        initialBalance: Money.create(input.currency, input.initialBalance || '0').amount,
-        icon: input.icon,
-    });
 }
 
 function mapAccountSaveError(reason: unknown, t: (key: string) => string): string {

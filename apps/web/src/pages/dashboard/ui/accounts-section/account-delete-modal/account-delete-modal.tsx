@@ -2,21 +2,21 @@ import { useState } from 'react';
 import { InlineNotification, Modal } from '@carbon/react';
 import { Account } from '@balance/dto/accounts';
 import { useTranslation } from 'react-i18next';
-import { AccountsApi } from '../../../../../shared/api';
+import { useAccounts } from '../../../../../entities/account';
 import { ApiError } from '../../../../../shared/api/api-error';
 
 type AccountDeleteModalProps = {
     readonly open: boolean;
     readonly account: Account | null;
     readonly onClose: () => void;
-    readonly onDeleted: (account: Account) => void;
 };
 
 /**
  * Danger confirmation modal for soft-deleting an account.
  */
-export function AccountDeleteModal({ open, account, onClose, onDeleted }: AccountDeleteModalProps) {
+export function AccountDeleteModal({ open, account, onClose }: AccountDeleteModalProps) {
     const { t } = useTranslation();
+    const { deleteAccount } = useAccounts();
     const [error, setError] = useState<string | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -29,8 +29,7 @@ export function AccountDeleteModal({ open, account, onClose, onDeleted }: Accoun
         setIsSubmitting(true);
 
         try {
-            const deleted = await AccountsApi.deleteAccount(account.id, { version: account.version });
-            onDeleted(deleted);
+            await deleteAccount(account.id, { version: account.version });
             onClose();
         } catch (reason) {
             if (reason instanceof ApiError && reason.code === 'ACCOUNT_VERSION_CONFLICT') {

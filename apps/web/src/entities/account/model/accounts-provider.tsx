@@ -8,7 +8,7 @@ import {
     useState,
     ReactNode,
 } from 'react';
-import { Account } from '@balance/dto/accounts';
+import { Account, CreateAccountRequest, DeleteAccountRequest, UpdateAccountRequest } from '@balance/dto/accounts';
 import { useTranslation } from 'react-i18next';
 import { AccountsApi } from '../../../shared/api';
 import { useAuth } from '../../../shared/auth';
@@ -18,8 +18,6 @@ import { sortAccountsByPreference } from './sort-accounts-by-preference';
 
 /**
  * Shared in-memory accounts catalog for the authenticated session.
- * Consumers read via {@link useAccounts}; mutations must call
- * {@link IAccounts.upsertAccount} / {@link IAccounts.removeAccount} after API success.
  * `accounts` is the catalog in the user's preferred order.
  */
 export interface IAccounts {
@@ -28,8 +26,9 @@ export interface IAccounts {
     readonly loadState: LoadState;
     readonly loadError: string | null;
     reloadAccounts: () => Promise<void>;
-    upsertAccount: (account: Account) => void;
-    removeAccount: (accountId: Account['id']) => void;
+    createAccount: (request: CreateAccountRequest) => Promise<Account>;
+    updateAccount: (accountId: Account['id'], request: UpdateAccountRequest) => Promise<Account>;
+    deleteAccount: (accountId: Account['id'], request: DeleteAccountRequest) => Promise<Account>;
 }
 
 const AccountsContext = createContext<IAccounts | null>(null);
@@ -124,6 +123,33 @@ export function AccountsProvider({ children }: { children: ReactNode }) {
         setAccounts((current) => current.filter((account) => account.id !== accountId));
     }, []);
 
+    const createAccount = useCallback(
+        async (request: CreateAccountRequest): Promise<Account> => {
+            const created = await AccountsApi.createAccount(request);
+            upsertAccount(created);
+            return created;
+        },
+        [upsertAccount],
+    );
+
+    const updateAccount = useCallback(
+        async (accountId: Account['id'], request: UpdateAccountRequest): Promise<Account> => {
+            const updated = await AccountsApi.updateAccount(accountId, request);
+            upsertAccount(updated);
+            return updated;
+        },
+        [upsertAccount],
+    );
+
+    const deleteAccount = useCallback(
+        async (accountId: Account['id'], request: DeleteAccountRequest): Promise<Account> => {
+            const deleted = await AccountsApi.deleteAccount(accountId, request);
+            removeAccount(deleted.id);
+            return deleted;
+        },
+        [removeAccount],
+    );
+
     const sortedAccounts = useMemo(
         () => sortAccountsByPreference(accounts, accountOrder),
         [accounts, accountOrder],
@@ -141,10 +167,11 @@ export function AccountsProvider({ children }: { children: ReactNode }) {
             loadState,
             loadError,
             reloadAccounts,
-            upsertAccount,
-            removeAccount,
+            createAccount,
+            updateAccount,
+            deleteAccount,
         }),
-        [sortedAccounts, accountsMap, loadState, loadError, reloadAccounts, upsertAccount, removeAccount],
+        [sortedAccounts, accountsMap, loadState, loadError, reloadAccounts, createAccount, updateAccount, deleteAccount],
     );
 
     return <AccountsContext.Provider value={value}>{children}</AccountsContext.Provider>;
