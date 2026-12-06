@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { CATEGORY_NAME_MAX_LENGTH, Category, CategoryType, DEFAULT_CATEGORY_ICON } from '@balance/dto/categories';
 import { useTranslation } from 'react-i18next';
-import { CategoriesApi } from '../../../../../shared/api';
+import { useCategories } from '../../../../../entities/category';
 import { ApiError } from '../../../../../shared/api/api-error';
 import { useModalSession } from '../../../../../shared/lib/use-modal-session';
 import { IconName, coerceIconName } from '../../../../../shared/ui/icon';
@@ -11,7 +11,6 @@ export type UseCategoryFormArgs = {
     readonly editing: Category | null;
     readonly creating: Pick<Category, 'type'> | null;
     readonly onClose: () => void;
-    readonly onSaved: (category: Category) => void;
 };
 
 export type UseCategoryFormResult = {
@@ -35,9 +34,9 @@ export function useCategoryForm({
     editing,
     creating,
     onClose,
-    onSaved,
 }: UseCategoryFormArgs): UseCategoryFormResult {
     const { t } = useTranslation();
+    const { createCategory, updateCategory } = useCategories();
     const modalId = editing?.id ?? `new:${creating?.type}`;
 
     const [name, setName] = useState(() => editing?.name ?? '');
@@ -70,19 +69,20 @@ export function useCategoryForm({
         setIsSubmitting(true);
 
         try {
-            const saved = isEdit
-                ? await CategoriesApi.updateCategory(editing.id, {
-                      name: trimmedName,
-                      icon,
-                      version: editing.version,
-                  })
-                : await CategoriesApi.createCategory({
-                      name: trimmedName,
-                      type: categoryType,
-                      icon,
-                  });
+            if (isEdit) {
+                await updateCategory(editing.id, {
+                    name: trimmedName,
+                    icon,
+                    version: editing.version,
+                });
+            } else {
+                await createCategory({
+                    name: trimmedName,
+                    type: categoryType,
+                    icon,
+                });
+            }
 
-            onSaved(saved);
             onClose();
         } catch (reason) {
             setError(mapCategorySaveError(reason, t));

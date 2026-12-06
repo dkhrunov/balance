@@ -36,6 +36,8 @@ export function useAccountsSection(): UseAccountsSectionResult {
 
     const showSkeleton = loadState === 'loading';
 
+    const reload = () => reloadAccounts();
+
     const openCreate = () => {
         setEditing(null);
         setFormOpen(true);
@@ -65,7 +67,7 @@ export function useAccountsSection(): UseAccountsSectionResult {
         reorderOpen,
         editing,
         deleting,
-        reload: reloadAccounts,
+        reload,
         openCreate,
         openEdit,
         openDelete,

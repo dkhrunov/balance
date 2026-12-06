@@ -18,22 +18,15 @@ type CategoryFormModalProps = {
     readonly editing: Category | null;
     readonly creating: Pick<Category, 'type'> | null;
     readonly onClose: () => void;
-    readonly onSaved: (category: Category) => void;
 };
 
 /**
  * Create/edit category form in a transactional ComposedModal.
  * Fluid controls + `isFullWidth`. Create type comes from {@link type}.
  */
-export function CategoryFormModal({
-    open,
-    editing,
-    creating,
-    onClose,
-    onSaved,
-}: CategoryFormModalProps) {
+export function CategoryFormModal({ open, editing, creating, onClose }: CategoryFormModalProps) {
     const { t } = useTranslation();
-    const form = useCategoryForm({ open, editing, creating, onClose, onSaved });
+    const form = useCategoryForm({ open, editing, creating, onClose });
 
     const handleFormSubmit: FormEventHandler<HTMLFormElement> = (event) => {
         void form.submit(event);

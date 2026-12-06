@@ -2,21 +2,21 @@ import { useState } from 'react';
 import { InlineNotification, Modal } from '@carbon/react';
 import { Category } from '@balance/dto/categories';
 import { useTranslation } from 'react-i18next';
-import { CategoriesApi } from '../../../../../shared/api';
+import { useCategories } from '../../../../../entities/category';
 import { ApiError } from '../../../../../shared/api/api-error';
 
 type CategoryDeleteModalProps = {
     readonly open: boolean;
     readonly category: Category | null;
     readonly onClose: () => void;
-    readonly onDeleted: (category: Category) => void;
 };
 
 /**
  * Danger confirmation modal for deleting a category.
  */
-export function CategoryDeleteModal({ open, category, onClose, onDeleted }: CategoryDeleteModalProps) {
+export function CategoryDeleteModal({ open, category, onClose }: CategoryDeleteModalProps) {
     const { t } = useTranslation();
+    const { deleteCategory } = useCategories();
     const [error, setError] = useState<string | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -29,8 +29,7 @@ export function CategoryDeleteModal({ open, category, onClose, onDeleted }: Cate
         setIsSubmitting(true);
 
         try {
-            const deleted = await CategoriesApi.deleteCategory(category.id, { version: category.version });
-            onDeleted(deleted);
+            await deleteCategory(category.id, { version: category.version });
             onClose();
         } catch (reason) {
             if (reason instanceof ApiError && reason.code === 'CATEGORY_VERSION_CONFLICT') {

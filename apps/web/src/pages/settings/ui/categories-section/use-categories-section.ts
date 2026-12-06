@@ -18,15 +18,13 @@ export type UseCategoriesSectionResult = {
     readonly closeForm: () => void;
     readonly openDelete: (category: Category) => void;
     readonly closeDelete: () => void;
-    readonly applySaved: (saved: Category) => void;
-    readonly applyDeleted: (deleted: Category) => void;
 };
 
 /**
- * Settings categories UI orchestration; list data comes from {@link useCategories}.
+ * Categories settings UI state: which modal is open.
  */
 export function useCategoriesSection(): UseCategoriesSectionResult {
-    const { income, expense, loadState, loadError, reloadCategories, upsertCategory, removeCategory } = useCategories();
+    const { income, expense, loadState, loadError, reloadCategories } = useCategories();
     const [formOpen, setFormOpen] = useState(false);
     const [creating, setCreating] = useState<Pick<Category, 'type'> | null>(null);
     const [editing, setEditing] = useState<Category | null>(null);
@@ -52,10 +50,6 @@ export function useCategoriesSection(): UseCategoriesSectionResult {
 
     const closeDelete = () => setDeleting(null);
 
-    const applySaved = (saved: Category) => upsertCategory(saved);
-
-    const applyDeleted = (deleted: Category) => removeCategory(deleted.id);
-
     return {
         income: income,
         expense: expense,
@@ -71,7 +65,5 @@ export function useCategoriesSection(): UseCategoriesSectionResult {
         closeForm,
         openDelete,
         closeDelete,
-        applySaved,
-        applyDeleted,
     };
 }

@@ -105,14 +105,12 @@ export function CategoriesSection() {
                 editing={section.editing}
                 creating={section.creating}
                 onClose={section.closeForm}
-                onSaved={section.applySaved}
             />
 
             <CategoryDeleteModal
                 open={section.deleting !== null}
                 category={section.deleting}
                 onClose={section.closeDelete}
-                onDeleted={section.applyDeleted}
             />
         </section>
     );

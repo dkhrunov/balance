@@ -8,7 +8,7 @@ import {
     useState,
     ReactNode,
 } from 'react';
-import { Category } from '@balance/dto/categories';
+import { Category, CreateCategoryRequest, DeleteCategoryRequest, UpdateCategoryRequest } from '@balance/dto/categories';
 import { useTranslation } from 'react-i18next';
 import { CategoriesApi } from '../../../shared/api';
 import { useAuth } from '../../../shared/auth';
@@ -16,8 +16,6 @@ import { LoadState } from '../../../shared/lib/load-state';
 
 /**
  * Shared in-memory categories catalog for the authenticated session.
- * Consumers read via {@link useCategories}; mutations must call
- * {@link ICategories.upsertCategory} / {@link ICategories.removeCategory} after API success.
  */
 export interface ICategories {
     readonly categories: readonly Category[];
@@ -27,8 +25,9 @@ export interface ICategories {
     readonly loadState: LoadState;
     readonly loadError: string | null;
     reloadCategories: () => Promise<void>;
-    upsertCategory: (category: Category) => void;
-    removeCategory: (categoryId: Category['id']) => void;
+    createCategory: (request: CreateCategoryRequest) => Promise<Category>;
+    updateCategory: (categoryId: Category['id'], request: UpdateCategoryRequest) => Promise<Category>;
+    deleteCategory: (categoryId: Category['id'], request: DeleteCategoryRequest) => Promise<Category>;
 }
 
 const CategoriesContext = createContext<ICategories | null>(null);
@@ -150,6 +149,33 @@ export function CategoriesProvider({ children }: { children: ReactNode }) {
         setCategories((current) => current.filter((category) => category.id !== categoryId));
     }, []);
 
+    const createCategory = useCallback(
+        async (request: CreateCategoryRequest): Promise<Category> => {
+            const created = await CategoriesApi.createCategory(request);
+            upsertCategory(created);
+            return created;
+        },
+        [upsertCategory],
+    );
+
+    const updateCategory = useCallback(
+        async (categoryId: Category['id'], request: UpdateCategoryRequest): Promise<Category> => {
+            const updated = await CategoriesApi.updateCategory(categoryId, request);
+            upsertCategory(updated);
+            return updated;
+        },
+        [upsertCategory],
+    );
+
+    const deleteCategory = useCallback(
+        async (categoryId: Category['id'], request: DeleteCategoryRequest): Promise<Category> => {
+            const deleted = await CategoriesApi.deleteCategory(categoryId, request);
+            removeCategory(deleted.id);
+            return deleted;
+        },
+        [removeCategory],
+    );
+
     const value = useMemo((): ICategories => {
         const { income, expense } = partitionByType(categories);
 
@@ -161,10 +187,11 @@ export function CategoriesProvider({ children }: { children: ReactNode }) {
             loadState,
             loadError,
             reloadCategories,
-            upsertCategory,
-            removeCategory,
+            createCategory,
+            updateCategory,
+            deleteCategory,
         };
-    }, [categories, loadState, loadError, reloadCategories, upsertCategory, removeCategory]);
+    }, [categories, loadState, loadError, reloadCategories, createCategory, updateCategory, deleteCategory]);
 
     return <CategoriesContext.Provider value={value}>{children}</CategoriesContext.Provider>;
 }
