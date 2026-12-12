@@ -4,7 +4,10 @@ import { Locale } from '@balance/dto/users';
 import en from './locales/en.json';
 import ru from './locales/ru.json';
 
-/** `localStorage` key for the last known UI locale. */
+/**
+ * `localStorage` key for the last known UI locale.
+ * The same string is read by the pre-paint script in `index.html`.
+ */
 export const LOCALE_STORAGE_KEY = 'balance.locale';
 
 const SUPPORTED_LOCALES: readonly Locale[] = ['en', 'ru'];
@@ -43,6 +46,9 @@ export function persistLocale(locale: Locale): void {
 /**
  * Initializes i18next once for the app shell.
  * Call before rendering; safe to invoke only from the app entry/provider.
+ *
+ * @param locale Locale to activate. Defaults to the cached locale.
+ * @returns The shared i18next instance.
  */
 export function initI18n(locale: Locale = readLocale()): typeof i18n {
     if (i18n.isInitialized) {
@@ -68,7 +74,11 @@ export function initI18n(locale: Locale = readLocale()): typeof i18n {
     return i18n;
 }
 
-/** Applies an active locale to i18next and the document language. */
+/**
+ * Caches the locale and switches the active i18next language.
+ *
+ * @param locale Locale to apply.
+ */
 export async function applyLocale(locale: Locale): Promise<void> {
     persistLocale(locale);
     await i18n.changeLanguage(locale);

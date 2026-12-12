@@ -7,7 +7,7 @@ import { currencyNameWithSymbol, useCurrencies } from '../../../../../entities/c
 import { ApiError } from '../../../../../shared/api/api-error';
 import { useAuth } from '../../../../../shared/auth';
 import { useModalSession } from '../../../../../shared/lib/use-modal-session';
-import { usePreferences } from '../../../../../shared/preferences';
+import { usePreferences } from '../../../../../entities/preferences';
 import { IconName, coerceIconName } from '../../../../../shared/ui/icon';
 
 export type AccountCurrencyItem = {

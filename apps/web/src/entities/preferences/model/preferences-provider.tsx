@@ -1,12 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, ReactNode, useRef } from 'react';
 import { Locale, Theme, UserPreferences } from '@balance/dto/users';
-import { UserPreferencesApi } from '../api';
-import { useAuth } from '../auth';
-import { applyLocale, isLocale, readLocale } from '../i18n';
-// Import theme primitives directly (not the segment barrel) to avoid a cycle with
-// `useActiveTheme` in `shared/theme`, which depends on this provider.
-import { applyTheme, isTheme, readTheme } from '../theme/theme';
 import { Account } from '@balance/dto/accounts';
+import { UserPreferencesApi } from '../../../shared/api';
+import { useAuth } from '../../../shared/auth';
+import { applyLocale, isLocale, readLocale } from '../../../shared/i18n';
+import { applyTheme, isTheme, readTheme } from '../../../shared/theme';
 
 export interface IPreferences {
     readonly locale: Locale;
@@ -25,8 +23,8 @@ const EMPTY_ACCOUNT_ORDER: Account['id'][] = [];
 
 /**
  * Owns locale + theme + account order: local cache for first paint, API as authority when authenticated.
- * Preference reads/writes go through {@link usePreferences} only; use `useActiveTheme`
- * from `shared/theme` when UI needs a resolved light/dark appearance.
+ * Preference reads/writes go through {@link usePreferences} only; use {@link useActiveTheme}
+ * when UI needs a resolved light/dark appearance.
  */
 export function PreferencesProvider({ children }: { children: ReactNode }) {
     const { status } = useAuth();

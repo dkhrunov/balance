@@ -11,7 +11,7 @@ import {
 import { Account } from '@balance/dto/accounts';
 import { useTranslation } from 'react-i18next';
 import { useCurrencies } from '../../../../../entities/currency';
-import { usePreferences } from '../../../../../shared/preferences';
+import { usePreferences } from '../../../../../entities/preferences';
 import { FluidIconPicker } from '../../../../../shared/ui/icon';
 import { FluidMoneyInput } from '../../../../../shared/ui/money-input';
 import { AccountCurrencyItem, useAccountForm } from './use-account-form';

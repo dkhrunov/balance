@@ -24,10 +24,6 @@ vi.mock('../../../shared/auth', () => ({
     useAuth: () => ({ status: 'authenticated' }),
 }));
 
-vi.mock('../../../shared/preferences', () => ({
-    usePreferences: () => ({ accountOrder: [] }),
-}));
-
 vi.mock('react-i18next', () => ({
     useTranslation: () => ({ t: (key: string) => key }),
 }));
@@ -103,7 +99,7 @@ describe('AccountsProvider writes', () => {
 
     async function renderReady(): Promise<void> {
         render(
-            <AccountsProvider>
+            <AccountsProvider accountOrder={[]}>
                 <Probe />
             </AccountsProvider>,
         );

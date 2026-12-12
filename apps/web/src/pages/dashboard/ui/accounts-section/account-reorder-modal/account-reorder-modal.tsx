@@ -12,7 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { useModalSession } from '../../../../../shared/lib/use-modal-session';
 import { resolveIcon } from '../../../../../shared/ui/icon';
 import styles from './account-reorder-modal.module.scss';
-import { useAccounts } from '../../../../../entities/account';
+import { usePreferences } from '../../../../../entities/preferences';
 
 type AccountReorderModalProps = {
     readonly open: boolean;
@@ -44,7 +44,7 @@ export function AccountReorderModal({ open, accounts, onClose }: AccountReorderM
     const modalId = accounts.map((account) => account.id).join('\0');
 
     const { t } = useTranslation();
-    const { reorderAccounts } = useAccounts();
+    const { setAccountOrder } = usePreferences();
     const isModalChanged = useModalSession(open, modalId);
 
     const [order, setOrder] = useState<readonly Account[]>(accounts);
@@ -97,7 +97,7 @@ export function AccountReorderModal({ open, accounts, onClose }: AccountReorderM
         try {
             const accountIds = order.map((account) => account.id);
 
-            await reorderAccounts(accountIds);
+            await setAccountOrder(accountIds);
 
             onClose();
         } finally {

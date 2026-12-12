@@ -1,7 +1,7 @@
 import { HeaderGlobalAction } from '@carbon/react';
 import { useTranslation } from 'react-i18next';
 import styles from './header-locale-actions.module.scss';
-import { usePreferences } from '../../../../shared/preferences';
+import { usePreferences } from '../../../../entities/preferences';
 
 
 /**
@@ -11,7 +11,6 @@ import { usePreferences } from '../../../../shared/preferences';
 export function HeaderLocaleActions() {
     const { t } = useTranslation();
     const { locale, setLocale } = usePreferences();
-
 
     return (
         <div className={styles.group} role="group" aria-label={t('locale.language')}>

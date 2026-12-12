@@ -6,7 +6,7 @@ import { AccountBalance } from '@balance/domain/transactions';
 import { useTranslation } from 'react-i18next';
 import { useCurrencies } from '../../../../../entities/currency';
 import { formatMoney } from '../../../../../shared/lib/money';
-import { usePreferences } from '../../../../../shared/preferences';
+import { usePreferences } from '../../../../../entities/preferences';
 import { Icon } from '../../../../../shared/ui/icon';
 import styles from './account-tiles.module.scss';
 

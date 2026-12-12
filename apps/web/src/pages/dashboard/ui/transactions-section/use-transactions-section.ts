@@ -10,7 +10,7 @@ import { useCurrencies } from '../../../../entities/currency';
 import { useAuth } from '../../../../shared/auth';
 import { formatMoney } from '../../../../shared/lib/money';
 import { LoadState } from '../../../../shared/lib/load-state';
-import { usePreferences } from '../../../../shared/preferences';
+import { usePreferences } from '../../../../entities/preferences';
 import { TransactionCreateIntent } from './transaction-create-intent';
 import { FilterItem, TypeFilter } from './transaction-filters';
 import { TRANSACTION_TABLE_HEADER_KEYS, TransactionTableRow } from './transactions-data-table/transaction-table-row';

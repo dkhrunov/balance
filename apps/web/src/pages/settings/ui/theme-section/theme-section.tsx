@@ -1,6 +1,6 @@
 import { AsciiReveal } from 'ascii-reveal';
 import { useTranslation } from 'react-i18next';
-import { usePreferences } from '../../../../shared/preferences';
+import { usePreferences } from '../../../../entities/preferences';
 import { ThemeSwitcher } from './theme-switcher';
 import styles from './theme-section.module.scss';
 

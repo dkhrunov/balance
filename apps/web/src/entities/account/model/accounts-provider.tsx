@@ -13,7 +13,6 @@ import { useTranslation } from 'react-i18next';
 import { AccountsApi } from '../../../shared/api';
 import { useAuth } from '../../../shared/auth';
 import { LoadState } from '../../../shared/lib/load-state';
-import { usePreferences } from '../../../shared/preferences';
 import { sortAccountsByPreference } from './sort-accounts-by-preference';
 
 /**
@@ -29,7 +28,6 @@ export interface IAccounts {
     createAccount: (request: CreateAccountRequest) => Promise<Account>;
     updateAccount: (accountId: Account['id'], request: UpdateAccountRequest) => Promise<Account>;
     deleteAccount: (accountId: Account['id'], request: DeleteAccountRequest) => Promise<Account>;
-    reorderAccounts: (accountIds: Account['id'][]) => Promise<void>;
 }
 
 const AccountsContext = createContext<IAccounts | null>(null);
@@ -38,14 +36,20 @@ const EMPTY: readonly Account[] = [];
 
 const EMPTY_MAP: ReadonlyMap<Account['id'], Account> = new Map();
 
+type AccountsProviderProps = {
+    /** Preferred account ids, first to last. Unknown and deleted ids are ignored. */
+    readonly accountOrder: Account['id'][];
+    readonly children: ReactNode;
+};
+
 /**
  * Loads and owns the space accounts list while the user is authenticated.
  * The stored list stays in API order. The context value is sorted by `accountOrder`.
+ * The preferred order is owned by user preferences; the app layer supplies it.
  */
-export function AccountsProvider({ children }: { children: ReactNode }) {
+export function AccountsProvider({ accountOrder, children }: AccountsProviderProps) {
     const { t } = useTranslation();
     const { status: authStatus } = useAuth();
-    const { accountOrder, setAccountOrder } = usePreferences();
     const [accounts, setAccounts] = useState<readonly Account[]>(EMPTY);
     const [loadState, setLoadState] = useState<LoadState>('idle');
     const [loadError, setLoadError] = useState<string | null>(null);
@@ -151,10 +155,6 @@ export function AccountsProvider({ children }: { children: ReactNode }) {
         [removeAccount],
     );
 
-    const reorderAccounts = useCallback((accountIds: Account['id'][]) => {
-        return setAccountOrder(accountIds);
-    }, [setAccountOrder]);
-
     const sortedAccounts = useMemo(
         () => sortAccountsByPreference(accounts, accountOrder),
         [accounts, accountOrder],
@@ -175,9 +175,8 @@ export function AccountsProvider({ children }: { children: ReactNode }) {
             createAccount,
             updateAccount,
             deleteAccount,
-            reorderAccounts,
         }),
-        [sortedAccounts, accountsMap, loadState, loadError, reloadAccounts, createAccount, updateAccount, deleteAccount, reorderAccounts],
+        [sortedAccounts, accountsMap, loadState, loadError, reloadAccounts, createAccount, updateAccount, deleteAccount],
     );
 
     return <AccountsContext.Provider value={value}>{children}</AccountsContext.Provider>;

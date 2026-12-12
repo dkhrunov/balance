@@ -16,7 +16,7 @@ import { useAccounts } from '../../../../entities/account';
 import { useCurrencies } from '../../../../entities/currency';
 import { formatMoney } from '../../../../shared/lib/money';
 import { LoadState } from '../../../../shared/lib/load-state';
-import { usePreferences } from '../../../../shared/preferences';
+import { usePreferences } from '../../../../entities/preferences';
 import { EmptyState } from '../../../../shared/ui/empty-state';
 import { DateRangePreset, isDateInRange, resolveDateRangePreset } from './date-range';
 import styles from './summary-section.module.scss';

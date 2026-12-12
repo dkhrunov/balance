@@ -1,11 +1,11 @@
 import { Theme } from '@balance/dto/users';
 
-/** Resolved light/dark appearance after applying {@link Theme}. */
+/** Resolved light/dark appearance after applying a theme preference. */
 export type ActiveTheme = 'light' | 'dark';
 
 /**
  * `localStorage` key for {@link Theme}.
- * Value string kept for continuity with existing client caches.
+ * The same string is read by the pre-paint script in `index.html`.
  */
 export const THEME_STORAGE_KEY = 'balance.themePreference';
 
@@ -17,9 +17,31 @@ export function isTheme(value: unknown): value is Theme {
     return value === 'light' || value === 'dark' || value === 'system';
 }
 
+/** Reads the cached theme, defaulting to `system`. */
+export function readTheme(): Theme {
+    try {
+        const stored = localStorage.getItem(THEME_STORAGE_KEY);
+
+        return isTheme(stored) ? stored : 'system';
+    } catch {
+        return 'system';
+    }
+}
+
+/** Writes the theme to `localStorage`. */
+export function persistTheme(theme: Theme): void {
+    try {
+        localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch {
+        // Private mode or blocked storage: keep the in-memory theme.
+    }
+}
+
 /**
  * Applies Carbon `data-carbon-theme` on `<html>` and caches the theme
  * so the first paint matches the last choice.
+ *
+ * @param theme Theme preference to apply. `system` clears the attribute.
  */
 export function applyTheme(theme: Theme): void {
     persistTheme(theme);
@@ -39,28 +61,12 @@ export function applyTheme(theme: Theme): void {
     }
 }
 
-/** Reads the cached theme, defaulting to `system`. */
-export function readTheme(): Theme {
-    try {
-        const stored = localStorage.getItem(THEME_STORAGE_KEY);
-
-        return isTheme(stored) ? stored : 'system';
-    } catch {
-        return 'system';
-    }
-}
-
-/** Writes the theme to `localStorage` (used by {@link applyTheme}). */
-export function persistTheme(theme: Theme): void {
-    try {
-        localStorage.setItem(THEME_STORAGE_KEY, theme);
-    } catch {
-        // Private mode or blocked storage: keep the in-memory theme.
-    }
-}
-
 /**
- * Resolves a stored {@link Theme} preference to a concrete light/dark appearance.
+ * Resolves a stored theme preference to a concrete light/dark appearance.
+ *
+ * @param theme Stored preference, including `system`.
+ * @param systemPrefersDark Current `prefers-color-scheme: dark` match.
+ * @returns `light` or `dark`.
  */
 export function resolveActiveTheme(theme: Theme, systemPrefersDark: boolean): ActiveTheme {
     if (theme === 'light') {

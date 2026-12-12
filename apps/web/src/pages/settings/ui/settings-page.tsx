@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ToastNotification } from '@carbon/react';
 import { useTranslation } from 'react-i18next';
-import { usePreferences } from '../../../shared/preferences';
+import { usePreferences } from '../../../entities/preferences';
 import { PageShell } from '../../../shared/ui/page';
 import { CategoriesSection } from './categories-section';
 import { LocaleSection } from './locale-section';

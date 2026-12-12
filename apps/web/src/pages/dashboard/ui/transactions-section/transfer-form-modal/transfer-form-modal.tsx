@@ -24,7 +24,7 @@ import {
     TransferAccountItem,
     useTransferForm,
 } from './use-transfer-form';
-import { usePreferences } from '../../../../../shared/preferences';
+import { usePreferences } from '../../../../../entities/preferences';
 import { Icon } from '../../../../../shared/ui/icon';
 import { FluidMoneyInput } from '../../../../../shared/ui/money-input';
 import styles from './transfer-form-modal.module.scss';

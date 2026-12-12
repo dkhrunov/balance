@@ -2,7 +2,7 @@ import { HeaderGlobalAction } from '@carbon/react';
 import { Asleep, Devices, Light } from '@carbon/react/icons';
 import { useTranslation } from 'react-i18next';
 import styles from './header-theme-actions.module.scss';
-import { usePreferences } from '../../../../shared/preferences';
+import { usePreferences } from '../../../../entities/preferences';
 
 /**
  * Header theme control using Carbon UI Shell {@link HeaderGlobalAction}.
@@ -11,7 +11,6 @@ import { usePreferences } from '../../../../shared/preferences';
 export function HeaderThemeActions() {
     const { t } = useTranslation();
     const { theme, setTheme } = usePreferences();
-
 
     return (
         <div className={styles.group} role="group" aria-label={t('theme.title')}>

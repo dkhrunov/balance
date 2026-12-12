@@ -15,6 +15,7 @@ import {
 } from '@carbon/react';
 import { breakpoints } from '@carbon/layout';
 import { useTranslation } from 'react-i18next';
+import { useActiveTheme } from '../../../entities/preferences';
 import { useIsDesktop } from '../../../shared/lib/use-is-desktop';
 import { APP_NAV_ITEMS, ROUTES } from '../../../shared/routes';
 import { AppLogo } from '../../../shared/ui/app-logo';
@@ -39,6 +40,7 @@ function Shell({ isSideNavExpanded, onClickSideNavExpand }: HeaderContainerRende
     const { t } = useTranslation();
     const location = useLocation();
     const isDesktop = useIsDesktop();
+    const activeTheme = useActiveTheme();
 
     const closeOverlayNav = () => {
         // Overlay mode only (< lg): close after navigation so content is not covered.
@@ -62,7 +64,7 @@ function Shell({ isSideNavExpanded, onClickSideNavExpand }: HeaderContainerRende
                 />
 
                 <HeaderName as={Link} to={ROUTES.home} prefix="" className={styles.header}>
-                    <AppLogo />
+                    <AppLogo theme={activeTheme} />
                     <span className={styles.headerLabel}>{t('common.appName')}</span>
                 </HeaderName>
 

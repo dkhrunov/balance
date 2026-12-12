@@ -26,7 +26,7 @@ import {
     TransactionCategoryItem,
     useTransactionForm,
 } from './use-transaction-form';
-import { usePreferences } from '../../../../../shared/preferences';
+import { usePreferences } from '../../../../../entities/preferences';
 import { Icon } from '../../../../../shared/ui/icon';
 import { FluidMoneyInput } from '../../../../../shared/ui/money-input';
 import styles from './transaction-form-modal.module.scss';
