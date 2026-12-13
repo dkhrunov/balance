@@ -1,6 +1,11 @@
 import { useMemo, useState } from 'react';
 import { Account } from '@balance/dto/accounts';
-import { TRANSACTION_DESCRIPTION_MAX_LENGTH, Transaction, TransferType } from '@balance/dto/transactions';
+import {
+    TRANSACTION_DESCRIPTION_MAX_LENGTH,
+    TRANSACTION_ERROR_CODES,
+    Transaction,
+    TransferType,
+} from '@balance/dto/transactions';
 import { useTranslation } from 'react-i18next';
 import { useAccounts } from '../../../../../entities/account';
 import { ApiError } from '../../../../../shared/api/api-error';
@@ -149,6 +154,10 @@ export function useTransferForm({
 }
 
 function mapTransferSaveError(reason: unknown, t: (key: string) => string): string {
+    if (reason instanceof ApiError && reason.code === TRANSACTION_ERROR_CODES.futureDate) {
+        return t('transactions.validation.futureDate');
+    }
+
     if (reason instanceof ApiError && reason.code === 'TRANSACTION_INSUFFICIENT_FUNDS') {
         return t('transactions.validation.insufficientFunds');
     }

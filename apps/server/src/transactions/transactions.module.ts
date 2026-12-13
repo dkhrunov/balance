@@ -3,6 +3,7 @@ import { DatabaseModule } from '../database/database.module';
 import { AuthModule } from '../auth/auth.module';
 import { AccountsModule } from '../accounts';
 import { CategoriesModule } from '../categories';
+import { TimeModule } from '../time';
 import {
     CREATE_TRANSACTION_USE_CASE,
     CREATE_TRANSFER_USE_CASE,
@@ -20,7 +21,7 @@ import { TransactionsController } from './adapters/inbound';
 import { PgTransactionsRepository } from './adapters/outbound';
 
 @Module({
-    imports: [DatabaseModule, AuthModule, AccountsModule, CategoriesModule],
+    imports: [DatabaseModule, AuthModule, AccountsModule, CategoriesModule, TimeModule],
     controllers: [TransactionsController],
     providers: [
         { provide: TRANSACTIONS_REPOSITORY, useClass: PgTransactionsRepository },

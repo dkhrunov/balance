@@ -12,16 +12,12 @@ import { ReactNode } from 'react';
 export type FluidDatePickerFieldProps = FluidDatePickerProps &
     Pick<
         DatePickerProps,
-        'datePickerType' | 'dateFormat' | 'value' | 'onChange' | 'children' | 'className'
+        'datePickerType' | 'dateFormat' | 'maxDate' | 'value' | 'onChange' | 'children' | 'className'
     >;
 
 /** Typed FluidDatePicker with DatePicker passthrough props. */
-export const FluidDatePickerField = FluidDatePicker as (
-    props: FluidDatePickerFieldProps,
-) => ReactNode;
+export const FluidDatePickerField = FluidDatePicker as (props: FluidDatePickerFieldProps) => ReactNode;
 
 // HACK: Carbon exports FluidDropdown as `FluidDropdownProps<unknown>`; restore the item generic
 // so `selectedItem` / `items` stay typed instead of `unknown`.
-export const FluidTypedDropdown = FluidDropdown as <ItemType>(
-    props: FluidDropdownProps<ItemType>,
-) => ReactNode;
+export const FluidTypedDropdown = FluidDropdown as <ItemType>(props: FluidDropdownProps<ItemType>) => ReactNode;

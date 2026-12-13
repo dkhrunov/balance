@@ -8,22 +8,13 @@ import {
     ModalHeader,
 } from '@carbon/react';
 import { Account } from '@balance/dto/accounts';
-import {
-    TRANSACTION_DESCRIPTION_MAX_LENGTH,
-    Transaction,
-} from '@balance/dto/transactions';
+import { TRANSACTION_DESCRIPTION_MAX_LENGTH, Transaction } from '@balance/dto/transactions';
 import { FormEventHandler, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCurrencies } from '../../../../../entities/currency';
-import {
-    FluidDatePickerField,
-    FluidTypedDropdown,
-} from '../../../lib/carbon-fluid-fields';
+import { FluidDatePickerField, FluidTypedDropdown } from '../../../lib/carbon-fluid-fields';
 import { toIsoDate } from '../../../lib/iso-date';
-import {
-    TransferAccountItem,
-    useTransferForm,
-} from './use-transfer-form';
+import { TransferAccountItem, useTransferForm } from './use-transfer-form';
 import { usePreferences } from '../../../../../entities/preferences';
 import { Icon } from '../../../../../shared/ui/icon';
 import { FluidMoneyInput } from '../../../../../shared/ui/money-input';
@@ -42,13 +33,7 @@ type TransferFormModalProps = {
  * Fluid controls + ComposedModal `isFullWidth` (Carbon “Fluid Modal”).
  * Create is always outbound (`TRANSFER_OUT`); edit preserves `TRANSFER_IN` / `TRANSFER_OUT`.
  */
-export function TransferFormModal({
-    open,
-    transaction,
-    account,
-    onClose,
-    onSaved,
-}: TransferFormModalProps) {
+export function TransferFormModal({ open, transaction, account, onClose, onSaved }: TransferFormModalProps) {
     const { t } = useTranslation();
     const { locale } = usePreferences();
     const currencies = useCurrencies();
@@ -77,6 +62,9 @@ export function TransferFormModal({
         void form.submit(event);
     };
 
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
+
     return (
         <ComposedModal
             open={open}
@@ -100,9 +88,7 @@ export function TransferFormModal({
                     <FluidTypedDropdown<TransferAccountItem>
                         id="transfer-this-account"
                         titleText={
-                            isOutbound
-                                ? t('transactions.fields.fromAccount')
-                                : t('transactions.fields.toAccount')
+                            isOutbound ? t('transactions.fields.fromAccount') : t('transactions.fields.toAccount')
                         }
                         label={t('transactions.fields.fromAccount')}
                         items={[]}
@@ -115,19 +101,13 @@ export function TransferFormModal({
                     <FluidTypedDropdown<TransferAccountItem>
                         id="transfer-other-account"
                         titleText={
-                            isOutbound
-                                ? t('transactions.fields.toAccount')
-                                : t('transactions.fields.fromAccount')
+                            isOutbound ? t('transactions.fields.toAccount') : t('transactions.fields.fromAccount')
                         }
                         label={t('transactions.fields.toAccount')}
                         items={form.transferTargets}
                         itemToString={(item) => item?.label ?? ''}
                         itemToElement={renderAccountItem}
-                        selectedItem={
-                            form.transferTargets.find(
-                                (item) => item.id === form.otherAccountId,
-                            ) ?? undefined
-                        }
+                        selectedItem={form.transferTargets.find((item) => item.id === form.otherAccountId) ?? undefined}
                         renderSelectedItem={renderAccountItem}
                         disabled={form.isSubmitting || form.transferTargets.length === 0}
                         onChange={({ selectedItem }) => {
@@ -158,6 +138,7 @@ export function TransferFormModal({
                     <FluidDatePickerField
                         datePickerType="single"
                         dateFormat="Y-m-d"
+                        maxDate={today}
                         value={form.transactionDate}
                         onChange={(dates: Date[]) => {
                             const next = dates[0];
@@ -190,9 +171,7 @@ export function TransferFormModal({
                 </form>
             </ModalBody>
             <ModalFooter
-                primaryButtonText={
-                    transaction ? t('transactions.actions.edit') : t('transactions.actions.create')
-                }
+                primaryButtonText={transaction ? t('transactions.actions.edit') : t('transactions.actions.create')}
                 secondaryButtonText={t('transactions.actions.cancel')}
                 primaryButtonDisabled={form.isSubmitting}
                 loadingStatus={form.isSubmitting ? 'active' : 'inactive'}

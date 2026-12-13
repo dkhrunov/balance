@@ -192,10 +192,10 @@
   - **Acceptance**: Повтор того же `operationId` возвращает результат первого применения, без второй записи и без ошибки «дубликат». Другой `operationId` создаёт другую запись. Контракт и тесты покрывают доход, расход, перевод и удаление.
   - **Blocked by**: transactions-transfer
 
-- [ ] Запрет будущей даты операции
+- [x] Запрет будущей даты операции
   - **ID**: transactions-no-future-date
   - **Tags**: backend, frontend, transactions
-  - **Details**: [`docs/requirements/transactions.md`](./docs/requirements/transactions.md) («Дата/время») — server: «сегодня» в поясе `APP_TIMEZONE` (IANA, env сервера, в `.env.example`), проверка в создании дохода/расхода и перевода, код `TRANSACTION_FUTURE_DATE` в `@balance/dto/transactions`. Web: `maxDate` у календаря в формах дохода/расхода и перевода (добавить `maxDate` в `Pick` у `FluidDatePickerField`), перевод кода ошибки в `en` и `ru`. Без миграции и без CHECK в БД.
+  - **Details**: [`docs/requirements/transactions.md`](./docs/requirements/transactions.md) («Дата/время») — server: «сегодня» в поясе `APP_TIMEZONE` (env сервера, в `.env.example`), проверка в создании дохода/расхода и перевода, код `TRANSACTION_FUTURE_DATE` в `@balance/dto/transactions`. Web: `maxDate` у календаря в формах дохода/расхода и перевода (добавить `maxDate` в `Pick` у `FluidDatePickerField`), перевод кода ошибки в `en` и `ru`. Без миграции и без CHECK в БД.
   - **Acceptance**: Завтрашняя дата у дохода, расхода и перевода → `400` `TRANSACTION_FUTURE_DATE`, записи нет. Сегодня и прошлые даты проходят. Граница считается по `APP_TIMEZONE`: при `Europe/Moscow` операция на местное «сегодня» в 00:30 MSK проходит, хотя в UTC ещё вчера. Отсутствующий или неверный `APP_TIMEZONE` не даёт серверу стартовать. В календаре дни после сегодняшнего недоступны. Тесты server на границу дня и пояс; тест web на `maxDate`.
   - **Blocked by**: transactions-transfer
 

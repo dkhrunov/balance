@@ -9,23 +9,13 @@ import {
 } from '@carbon/react';
 import { Account } from '@balance/dto/accounts';
 import { Category } from '@balance/dto/categories';
-import {
-    TRANSACTION_DESCRIPTION_MAX_LENGTH,
-    IncomeExpenseType,
-    Transaction,
-} from '@balance/dto/transactions';
+import { TRANSACTION_DESCRIPTION_MAX_LENGTH, IncomeExpenseType, Transaction } from '@balance/dto/transactions';
 import { FormEventHandler, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCurrencies } from '../../../../../entities/currency';
-import {
-    FluidDatePickerField,
-    FluidTypedDropdown,
-} from '../../../lib/carbon-fluid-fields';
+import { FluidDatePickerField, FluidTypedDropdown } from '../../../lib/carbon-fluid-fields';
 import { toIsoDate } from '../../../lib/iso-date';
-import {
-    TransactionCategoryItem,
-    useTransactionForm,
-} from './use-transaction-form';
+import { TransactionCategoryItem, useTransactionForm } from './use-transaction-form';
 import { usePreferences } from '../../../../../entities/preferences';
 import { Icon } from '../../../../../shared/ui/icon';
 import { FluidMoneyInput } from '../../../../../shared/ui/money-input';
@@ -83,6 +73,9 @@ export function TransactionFormModal({
         void form.submit(event);
     };
 
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
+
     return (
         <ComposedModal
             open={open}
@@ -111,10 +104,7 @@ export function TransactionFormModal({
                         itemToString={(item) => item?.label ?? ''}
                         itemToElement={renderCategoryItem}
                         renderSelectedItem={renderCategoryItem}
-                        selectedItem={
-                            form.categoryItems.find((item) => item.id === form.categoryId) ??
-                            undefined
-                        }
+                        selectedItem={form.categoryItems.find((item) => item.id === form.categoryId) ?? undefined}
                         disabled={form.isSubmitting || form.categoryItems.length === 0}
                         onChange={({ selectedItem }) => {
                             form.setCategoryId(selectedItem?.id ?? null);
@@ -135,6 +125,7 @@ export function TransactionFormModal({
                     <FluidDatePickerField
                         datePickerType="single"
                         dateFormat="Y-m-d"
+                        maxDate={today}
                         value={form.transactionDate}
                         onChange={(dates: Date[]) => {
                             const next = dates[0];
@@ -167,9 +158,7 @@ export function TransactionFormModal({
                 </form>
             </ModalBody>
             <ModalFooter
-                primaryButtonText={
-                    transaction ? t('transactions.actions.edit') : t('transactions.actions.create')
-                }
+                primaryButtonText={transaction ? t('transactions.actions.edit') : t('transactions.actions.create')}
                 secondaryButtonText={t('transactions.actions.cancel')}
                 primaryButtonDisabled={form.isSubmitting}
                 loadingStatus={form.isSubmitting ? 'active' : 'inactive'}

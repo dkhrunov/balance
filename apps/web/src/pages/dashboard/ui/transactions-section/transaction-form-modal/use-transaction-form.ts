@@ -1,7 +1,12 @@
 import { useMemo, useState } from 'react';
 import { Account } from '@balance/dto/accounts';
 import { Category } from '@balance/dto/categories';
-import { TRANSACTION_DESCRIPTION_MAX_LENGTH, IncomeExpenseType, Transaction } from '@balance/dto/transactions';
+import {
+    TRANSACTION_DESCRIPTION_MAX_LENGTH,
+    TRANSACTION_ERROR_CODES,
+    IncomeExpenseType,
+    Transaction,
+} from '@balance/dto/transactions';
 import { useTranslation } from 'react-i18next';
 import { ApiError } from '../../../../../shared/api/api-error';
 import { useModalSession } from '../../../../../shared/lib/use-modal-session';
@@ -166,6 +171,10 @@ function initialTransactionType(transaction: Transaction | null, createType: Inc
 }
 
 function mapTransactionSaveError(reason: unknown, t: (key: string) => string): string {
+    if (reason instanceof ApiError && reason.code === TRANSACTION_ERROR_CODES.futureDate) {
+        return t('transactions.validation.futureDate');
+    }
+
     if (reason instanceof ApiError && reason.code === 'TRANSACTION_INSUFFICIENT_FUNDS') {
         return t('transactions.validation.insufficientFunds');
     }

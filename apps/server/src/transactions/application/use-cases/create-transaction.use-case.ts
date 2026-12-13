@@ -9,6 +9,7 @@ import {
     Transaction,
 } from '@balance/dto/transactions';
 import { Money, MoneyValidationError } from '@balance/domain/money';
+import { APP_CLOCK, IAppClock } from '../../../time';
 import { assertSufficientOutboundFunds } from '../assert-sufficient-outbound-funds';
 import { toTransactionResponse } from '../mappers/transaction-response.mapper';
 import { ICreateTransactionUseCase } from '../ports/inbound/create-transaction.use-case';
@@ -21,6 +22,7 @@ export class CreateTransactionUseCase implements ICreateTransactionUseCase {
         @Inject(TRANSACTIONS_REPOSITORY) private readonly transactionsRepository: ITransactionsRepository,
         @Inject(GET_ACCOUNT_USE_CASE) private readonly getAccountUseCase: IGetAccountUseCase,
         @Inject(GET_CATEGORY_USE_CASE) private readonly getCategoryUseCase: IGetCategoryUseCase,
+        @Inject(APP_CLOCK) private readonly appClock: IAppClock,
     ) {}
 
     public async execute(actorUserId: string, request: CreateTransactionRequest): Promise<Transaction> {
@@ -36,6 +38,14 @@ export class CreateTransactionUseCase implements ICreateTransactionUseCase {
             throw new BadRequestException({
                 code: TRANSACTION_ERROR_CODES.validationFailed,
                 message: 'transactionDate must be a valid YYYY-MM-DD date',
+                details: {},
+            });
+        }
+
+        if (request.transactionDate > this.appClock.today()) {
+            throw new BadRequestException({
+                code: TRANSACTION_ERROR_CODES.futureDate,
+                message: 'Transaction date must not be in the future',
                 details: {},
             });
         }

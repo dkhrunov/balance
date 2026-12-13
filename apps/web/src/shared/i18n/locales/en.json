@@ -184,7 +184,8 @@
             "amountPositive": "Amount must be greater than zero.",
             "date": "Choose a valid date.",
             "transferTarget": "Choose a destination account.",
-            "insufficientFunds": "Not enough balance for this transfer or expense."
+            "insufficientFunds": "Not enough balance for this transfer or expense.",
+            "futureDate": "The date cannot be in the future."
         },
         "actions": {
             "add": "Add",
