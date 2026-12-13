@@ -116,6 +116,20 @@
   - **Acceptance**: Полный CRUD online по контрактам; видны валюта и баланс; empty/loading/error; usable на широком viewport.
   - **Blocked by**: web-shell-auth, accounts-api
 
+- [ ] Хранимый баланс счёта на сервере
+  - **ID**: account-balance-api
+  - **Tags**: backend, accounts, transactions, database
+  - **Details**: [`docs/requirements/account-balance.md`](./docs/requirements/account-balance.md), ADR-0015 — миграция `accounts.balance` с backfill; дельта в той же DB-транзакции при создании дохода/расхода/перевода и soft-delete; атомарная проверка средств вместо `assertSufficientOutboundFunds`; `Account.balance` и `accountBalances` в dto; команда сверки.
+  - **Acceptance**: После миграции `balance` каждого счёта равен derive по ledger. Создание, перевод и удаление меняют баланс в той же DB-транзакции; сбой откатывает обе записи. Два конкурентных расхода на весь остаток: один проходит, второй получает `TRANSACTION_INSUFFICIENT_FUNDS`. Смена баланса не меняет `accounts.version`. Сверка находит и чинит искусственно испорченный `balance` и пишет лог. Тесты на всё перечисленное.
+  - **Blocked by**: transactions-transfer
+
+- [ ] Баланс счетов и пагинируемая история на web
+  - **ID**: account-balance-ui
+  - **Tags**: frontend, accounts, transactions
+  - **Details**: [`docs/requirements/account-balance.md`](./docs/requirements/account-balance.md) — tiles на `Account.balance`, применение `accountBalances` после мутаций, история по cursor; удалить `fetchAllTransactions` и вызовы `AccountBalance.derive` на web.
+  - **Acceptance**: Каждый tile показывает серверный баланс без загрузки транзакций. История выбранного счёта грузит первую страницу и догружает следующие. После дохода, расхода, перевода и удаления балансы затронутых счетов обновляются без перезагрузки истории. loading/empty/error; широкий viewport.
+  - **Blocked by**: account-balance-api, transactions-ui
+
 ## Categories
 
 - [x] API категорий (доход и расход)
@@ -178,6 +192,20 @@
   - **Acceptance**: Повтор того же `operationId` возвращает результат первого применения, без второй записи и без ошибки «дубликат». Другой `operationId` создаёт другую запись. Контракт и тесты покрывают доход, расход, перевод и удаление.
   - **Blocked by**: transactions-transfer
 
+- [ ] Запрет будущей даты операции
+  - **ID**: transactions-no-future-date
+  - **Tags**: backend, frontend, transactions
+  - **Details**: [`docs/requirements/transactions.md`](./docs/requirements/transactions.md) («Дата/время») — server: «сегодня» в поясе `APP_TIMEZONE` (IANA, env сервера, в `.env.example`), проверка в создании дохода/расхода и перевода, код `TRANSACTION_FUTURE_DATE` в `@balance/dto/transactions`. Web: `maxDate` у календаря в формах дохода/расхода и перевода (добавить `maxDate` в `Pick` у `FluidDatePickerField`), перевод кода ошибки в `en` и `ru`. Без миграции и без CHECK в БД.
+  - **Acceptance**: Завтрашняя дата у дохода, расхода и перевода → `400` `TRANSACTION_FUTURE_DATE`, записи нет. Сегодня и прошлые даты проходят. Граница считается по `APP_TIMEZONE`: при `Europe/Moscow` операция на местное «сегодня» в 00:30 MSK проходит, хотя в UTC ещё вчера. Отсутствующий или неверный `APP_TIMEZONE` не даёт серверу стартовать. В календаре дни после сегодняшнего недоступны. Тесты server на границу дня и пояс; тест web на `maxDate`.
+  - **Blocked by**: transactions-transfer
+
+- [ ] Атомарная замена операции при правке
+  - **ID**: transactions-atomic-replace
+  - **Tags**: backend, frontend, transactions
+  - **Details**: [`docs/requirements/transactions.md`](./docs/requirements/transactions.md) («Поведение на server») — один запрос заменяет доход/расход или перевод: soft-delete исходной и создание новой в одной DB-транзакции, с `expectedVersion`; ADR-0010 сохраняется. Контракт в `@balance/dto/transactions`. Web: `saveTransaction` и `saveTransfer` переходят на этот запрос вместо пары удаление + создание.
+  - **Acceptance**: Успешная замена: исходная soft-deleted, новая создана, обе в одном ответе. Отказ по version, валидации, дате или нехватке средств — исходная не удалена, новой нет. Замена расхода на большую сумму учитывает старую сумму как доступную. Перевод заменяет обе ноги. Тесты на откат при каждом виде отказа; web больше не шлёт удаление перед созданием.
+  - **Blocked by**: transactions-transfer
+
 ## Optimistic UI
 
 - [ ] Optimistic UI мутаций и передача operationId
@@ -222,6 +250,20 @@
   - **Blocked by**: money-currency-domain
 
 ## Аналитика
+
+- [ ] API сводки и cashflow за период по всем счетам
+  - **ID**: analytics-summary-api
+  - **Tags**: backend, analytics
+  - **Details**: [`docs/requirements/analytics.md`](./docs/requirements/analytics.md) («Сводка за период») — домен `@balance/dto/analytics`, `GET /analytics/summary` и `GET /analytics/cashflow`, итоги по валюте без конвертации.
+  - **Acceptance**: Fixture из RUB и USD счетов даёт отдельные итоги по валюте; переводы не входят в доход и расход; границы периода включительны; удалённые операции и счета не учитываются; пустые корзины cashflow с нулями; неверный период → `400`; auth обязателен; тесты.
+  - **Blocked by**: account-balance-api
+
+- [ ] Summary по всем счетам и график cashflow на Dashboard
+  - **ID**: analytics-summary-ui
+  - **Tags**: frontend, analytics
+  - **Details**: [`docs/requirements/analytics.md`](./docs/requirements/analytics.md) — summary за preset по всем счетам, по валюте; график Carbon Charts вместо placeholder.
+  - **Acceptance**: Summary не зависит от выбранного счёта и от загруженной истории; на каждую валюту свои итоги; график рисует cashflow; loading/empty/error; широкий viewport.
+  - **Blocked by**: analytics-summary-api, account-balance-ui
 
 - [ ] API итогов капитала в валюте отчёта
   - **ID**: capital-analytics-api

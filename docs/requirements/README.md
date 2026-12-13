@@ -10,7 +10,7 @@
 docs/requirements/
   README.md, _template.md, ERD.md
   scope.md, principles.md                         # продукт в целом
-  money.md, currency.md, accounts.md,
+  money.md, currency.md, accounts.md, account-balance.md,
   transactions.md, categories.md,
   multi-user.md, users-preferences.md,
   auth-security.md, i18n.md, theme.md,
@@ -32,6 +32,7 @@ docs/requirements/
 | [`money.md`](./money.md)                                     | done           |
 | [`currency.md`](./currency.md)                               | partial        |
 | [`accounts.md`](./accounts.md)                               | partial        |
+| [`account-balance.md`](./account-balance.md)                 | none           |
 | [`transactions.md`](./transactions.md)                       | partial        |
 | [`categories.md`](./categories.md)                           | partial        |
 | [`multi-user.md`](./multi-user.md)                           | partial        |

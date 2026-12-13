@@ -43,3 +43,4 @@
 | [0012](./0012-carbon-desktop-first.md)      | Carbon desktop-first UI           | Accepted |
 | [0013](./0013-atomic-transfers.md)          | Atomic transfers                  | Accepted |
 | [0014](./0014-online-product.md)            | Online desktop product            | Accepted |
+| [0015](./0015-stored-account-balance.md)    | Stored account balance            | Proposed |
