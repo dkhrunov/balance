@@ -1,11 +1,6 @@
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { GET_ACCOUNT_USE_CASE, IGetAccountUseCase } from '../../../accounts';
-import {
-    CreateTransferRequest,
-    CreateTransferResponse,
-    TRANSACTION_DESCRIPTION_MAX_LENGTH,
-    TRANSACTION_ERROR_CODES,
-} from '@balance/dto/transactions';
+import { CreateTransferRequest, CreateTransferResponse, TRANSACTION_ERROR_CODES } from '@balance/dto/transactions';
 import { Money, MoneyValidationError } from '@balance/domain/money';
 import { APP_CLOCK, IAppClock } from '../../../time';
 import { assertSufficientOutboundFunds } from '../assert-sufficient-outbound-funds';
@@ -48,14 +43,6 @@ export class CreateTransferUseCase implements ICreateTransferUseCase {
         }
 
         const description = (request.description ?? '').trim();
-
-        if (description.length > TRANSACTION_DESCRIPTION_MAX_LENGTH) {
-            throw new BadRequestException({
-                code: TRANSACTION_ERROR_CODES.validationFailed,
-                message: `Description must be at most ${TRANSACTION_DESCRIPTION_MAX_LENGTH} characters`,
-                details: {},
-            });
-        }
 
         let money: Money;
 

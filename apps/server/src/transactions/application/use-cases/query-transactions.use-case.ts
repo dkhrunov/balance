@@ -1,10 +1,5 @@
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
-import {
-    QueryTransactionsRequest,
-    QueryTransactionsResponse,
-    TRANSACTION_ERROR_CODES,
-    TRANSACTION_TYPES,
-} from '@balance/dto/transactions';
+import { QueryTransactionsRequest, QueryTransactionsResponse, TRANSACTION_ERROR_CODES } from '@balance/dto/transactions';
 import { toTransactionResponse } from '../mappers/transaction-response.mapper';
 import { IQueryTransactionsUseCase } from '../ports/inbound/query-transactions.use-case';
 import { ITransactionsRepository, TRANSACTIONS_REPOSITORY } from '../ports/outbound/transactions.repository';
@@ -24,14 +19,6 @@ export class QueryTransactionsUseCase implements IQueryTransactionsUseCase {
         const createdByUserIds = this.resolveCreatedByFilter(actorUserId, request);
         const limit = this.resolveLimit(request.limit);
         const cursor = request.cursor ? decodeTransactionCursor(request.cursor) : null;
-
-        if (request.type !== undefined && !(TRANSACTION_TYPES as readonly string[]).includes(request.type)) {
-            throw new BadRequestException({
-                code: TRANSACTION_ERROR_CODES.validationFailed,
-                message: `Transaction type must be ${TRANSACTION_TYPES.join(' or ')}`,
-                details: {},
-            });
-        }
 
         if (request.accountId !== undefined && !UUID_PATTERN.test(request.accountId)) {
             throw new BadRequestException({

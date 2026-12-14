@@ -2,10 +2,8 @@ import { BadRequestException, ConflictException, Inject, Injectable, NotFoundExc
 import { GET_ACCOUNT_USE_CASE, IGetAccountUseCase } from '../../../accounts';
 import { GET_CATEGORY_USE_CASE, IGetCategoryUseCase } from '../../../categories';
 import {
-    INCOME_EXPENSE_TYPES,
     CorrectTransactionRequest,
     CorrectTransactionResponse,
-    TRANSACTION_DESCRIPTION_MAX_LENGTH,
     TRANSACTION_ERROR_CODES,
 } from '@balance/dto/transactions';
 import { Money, MoneyValidationError } from '@balance/domain/money';
@@ -30,14 +28,6 @@ export class CorrectTransactionUseCase implements ICorrectTransactionUseCase {
         transactionId: string,
         request: CorrectTransactionRequest,
     ): Promise<CorrectTransactionResponse> {
-        if (!(INCOME_EXPENSE_TYPES as readonly string[]).includes(request.type)) {
-            throw new BadRequestException({
-                code: TRANSACTION_ERROR_CODES.validationFailed,
-                message: `Transaction type must be ${INCOME_EXPENSE_TYPES.join(' or ')}`,
-                details: {},
-            });
-        }
-
         if (!isIsoDate(request.transactionDate)) {
             throw new BadRequestException({
                 code: TRANSACTION_ERROR_CODES.validationFailed,
@@ -55,14 +45,6 @@ export class CorrectTransactionUseCase implements ICorrectTransactionUseCase {
         }
 
         const description = (request.description ?? '').trim();
-
-        if (description.length > TRANSACTION_DESCRIPTION_MAX_LENGTH) {
-            throw new BadRequestException({
-                code: TRANSACTION_ERROR_CODES.validationFailed,
-                message: `Description must be at most ${TRANSACTION_DESCRIPTION_MAX_LENGTH} characters`,
-                details: {},
-            });
-        }
 
         let money: Money;
 
