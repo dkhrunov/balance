@@ -3,6 +3,10 @@ import {
     CreateTransferRequest,
     CreateTransferResponse,
     DeleteTransactionRequest,
+    CorrectTransactionRequest,
+    CorrectTransactionResponse,
+    CorrectTransferRequest,
+    CorrectTransferResponse,
     QueryTransactionsRequest,
     QueryTransactionsResponse,
     Transaction,
@@ -32,6 +36,22 @@ export class TransactionsApi {
     /** Creates an atomic transfer between two accounts. */
     public static createTransfer(request: CreateTransferRequest): Promise<CreateTransferResponse> {
         return ApiClient.post<CreateTransferResponse>('/transactions/transfers', request);
+    }
+
+    /** Corrects an income or expense. */
+    public static correctTransaction(
+        transactionId: Transaction['id'],
+        request: CorrectTransactionRequest,
+    ): Promise<CorrectTransactionResponse> {
+        return ApiClient.post<CorrectTransactionResponse>(`/transactions/${transactionId}/correction`, request);
+    }
+
+    /** Corrects both transfer between two accounts. */
+    public static correctTransfer(
+        transactionId: Transaction['id'],
+        request: CorrectTransferRequest,
+    ): Promise<CorrectTransferResponse> {
+        return ApiClient.post<CorrectTransferResponse>(`/transactions/transfers/${transactionId}/correction`, request);
     }
 
     /** Soft-deletes a transaction with optimistic concurrency. */

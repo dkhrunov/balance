@@ -60,14 +60,14 @@ export interface IAccountsRepository {
      *
      * @param input Update fields, expected version, and actor.
      */
-    updateActive(input: UpdateAccountRecord): Promise<AccountMutationResult>;
+    update(input: UpdateAccountRecord): Promise<AccountMutationResult>;
 
     /**
      * Soft-deletes an active account when `expectedVersion` matches.
      *
      * @param input Delete target, expected version, and actor.
      */
-    softDeleteActive(input: SoftDeleteAccountRecord): Promise<AccountMutationResult>;
+    softDelete(input: SoftDeleteAccountRecord): Promise<AccountMutationResult>;
 }
 
 export const ACCOUNTS_REPOSITORY = Symbol('ACCOUNTS_REPOSITORY');

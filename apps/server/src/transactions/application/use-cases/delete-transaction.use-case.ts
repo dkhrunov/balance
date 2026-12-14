@@ -15,7 +15,7 @@ export class DeleteTransactionUseCase implements IDeleteTransactionUseCase {
         transactionId: string,
         request: DeleteTransactionRequest,
     ): Promise<Transaction> {
-        const result = await this.transactionsRepository.softDeleteActive({
+        const result = await this.transactionsRepository.softDelete({
             id: transactionId,
             expectedVersion: request.version,
             actorUserId,

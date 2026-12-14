@@ -108,7 +108,7 @@ export class CreateTransactionUseCase implements ICreateTransactionUseCase {
             await assertSufficientOutboundFunds(this.transactionsRepository, account, money.amount);
         }
 
-        const transaction = await this.transactionsRepository.create({
+        const transaction = await this.transactionsRepository.createTransaction({
             type: request.type,
             accountId: account.id,
             categoryId: category.id,

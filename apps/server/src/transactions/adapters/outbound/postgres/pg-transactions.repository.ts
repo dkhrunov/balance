@@ -7,9 +7,13 @@ import { TransactionModel } from '../../../application/models/transaction.model'
 import {
     CreateTransactionRecord,
     CreateTransferRecord,
-    CreatedTransferPair,
+    TransferLegs,
     ITransactionsRepository,
     FindActiveTransactionsQuery,
+    CorrectTransactionRecord,
+    CorrectTransactionResult,
+    CorrectTransferRecord,
+    CorrectTransferResult,
     SoftDeleteTransactionRecord,
     TransactionMutationResult,
 } from '../../../application/ports/outbound/transactions.repository';
@@ -113,7 +117,35 @@ export class PgTransactionsRepository implements ITransactionsRepository {
         return result.rows[0] ? this.toTransactionModel(result.rows[0]) : null;
     }
 
-    public async findTransactionsForAccount(accountId: string): Promise<readonly BalanceTransaction[]> {
+    public async findTransferLegs(transferGroupId: string): Promise<readonly TransactionModel[]> {
+        const result = await this.database.getPool().query<TransactionRecord>(sql`
+            SELECT
+                id,
+                type,
+                account_id AS "accountId",
+                category_id AS "categoryId",
+                transfer_group_id AS "transferGroupId",
+                amount::text AS amount,
+                currency_code AS "currency",
+                transaction_date::text AS "transactionDate",
+                description,
+                version,
+                created_by AS "createdBy",
+                updated_by AS "updatedBy",
+                deleted_by AS "deletedBy",
+                created_at AS "createdAt",
+                updated_at AS "updatedAt",
+                deleted_at AS "deletedAt"
+            FROM transactions
+            WHERE transfer_group_id = ${transferGroupId}::uuid
+              AND deleted_at IS NULL
+            ORDER BY id
+        `);
+
+        return result.rows.map((row) => this.toTransactionModel(row));
+    }
+
+    public async findAccountTransactions(accountId: string): Promise<readonly BalanceTransaction[]> {
         const result = await this.database.getPool().query<TransactionBalanceRecord>(sql`
             SELECT
                 type,
@@ -127,7 +159,7 @@ export class PgTransactionsRepository implements ITransactionsRepository {
         return result.rows.map((row) => this.toBalanceTransaction(row));
     }
 
-    public async create(input: CreateTransactionRecord): Promise<TransactionModel> {
+    public async createTransaction(input: CreateTransactionRecord): Promise<TransactionModel> {
         const result = await this.database.getPool().query<TransactionRecord>(sql`
             INSERT INTO transactions (
                 type,
@@ -173,7 +205,7 @@ export class PgTransactionsRepository implements ITransactionsRepository {
         return this.toTransactionModel(result.rows[0]);
     }
 
-    public async createTransfer(input: CreateTransferRecord): Promise<CreatedTransferPair> {
+    public async createTransfer(input: CreateTransferRecord): Promise<TransferLegs> {
         const client = await this.database.getPool().connect();
 
         try {
@@ -218,7 +250,7 @@ export class PgTransactionsRepository implements ITransactionsRepository {
         }
     }
 
-    public async softDeleteActive(input: SoftDeleteTransactionRecord): Promise<TransactionMutationResult> {
+    public async softDelete(input: SoftDeleteTransactionRecord): Promise<TransactionMutationResult> {
         const client = await this.database.getPool().connect();
 
         try {
@@ -261,38 +293,11 @@ export class PgTransactionsRepository implements ITransactionsRepository {
             }
 
             if (target.transferGroupId) {
-                const legs = await client.query<TransactionRecord>(sql`
-                    UPDATE transactions
-                    SET
-                        version = version + 1,
-                        updated_by = ${input.actorUserId}::uuid,
-                        updated_at = now(),
-                        deleted_by = ${input.actorUserId}::uuid,
-                        deleted_at = now()
-                    WHERE transfer_group_id = ${target.transferGroupId}::uuid
-                      AND deleted_at IS NULL
-                    RETURNING
-                        id,
-                        type,
-                        account_id AS "accountId",
-                        category_id AS "categoryId",
-                        transfer_group_id AS "transferGroupId",
-                        amount::text AS amount,
-                        currency_code AS "currency",
-                        transaction_date::text AS "transactionDate",
-                        description,
-                        version,
-                        created_by AS "createdBy",
-                        updated_by AS "updatedBy",
-                        deleted_by AS "deletedBy",
-                        created_at AS "createdAt",
-                        updated_at AS "updatedAt",
-                        deleted_at AS "deletedAt"
-                `);
+                const legs = await this.deleteTransfer(client, target.transferGroupId, input.actorUserId);
 
                 await client.query('COMMIT');
 
-                const deletedTarget = legs.rows.find((row) => row.id === input.id);
+                const deletedTarget = legs.find((row) => row.id === input.id);
 
                 if (!deletedTarget) {
                     return { kind: 'not_found' };
@@ -301,17 +306,94 @@ export class PgTransactionsRepository implements ITransactionsRepository {
                 return { kind: 'ok', transaction: this.toTransactionModel(deletedTarget) };
             }
 
-            const result = await client.query<TransactionRecord>(sql`
-                UPDATE transactions
-                SET
-                    version = version + 1,
-                    updated_by = ${input.actorUserId}::uuid,
-                    updated_at = now(),
-                    deleted_by = ${input.actorUserId}::uuid,
-                    deleted_at = now()
+            const deleted = await this.deleteTransaction(client, input.id, input.expectedVersion, input.actorUserId);
+
+            await client.query('COMMIT');
+
+            if (!deleted) {
+                return this.resolveMutationMiss(input.id);
+            }
+
+            return { kind: 'ok', transaction: this.toTransactionModel(deleted) };
+        } catch (error) {
+            await client.query('ROLLBACK');
+            throw error;
+        } finally {
+            client.release();
+        }
+    }
+
+    public async correctTransaction(input: CorrectTransactionRecord): Promise<CorrectTransactionResult> {
+        const client = await this.database.getPool().connect();
+
+        try {
+            await client.query('BEGIN');
+
+            const existing = await client.query<TransactionRecord>(sql`
+                SELECT
+                    id,
+                    type,
+                    account_id AS "accountId",
+                    category_id AS "categoryId",
+                    transfer_group_id AS "transferGroupId",
+                    amount::text AS amount,
+                    currency_code AS "currency",
+                    transaction_date::text AS "transactionDate",
+                    description,
+                    version,
+                    created_by AS "createdBy",
+                    updated_by AS "updatedBy",
+                    deleted_by AS "deletedBy",
+                    created_at AS "createdAt",
+                    updated_at AS "updatedAt",
+                    deleted_at AS "deletedAt"
+                FROM transactions
                 WHERE id = ${input.id}::uuid
-                  AND version = ${input.expectedVersion}
                   AND deleted_at IS NULL
+                FOR UPDATE
+            `);
+            const target = existing.rows[0];
+
+            if (!target || target.transferGroupId) {
+                await client.query('ROLLBACK');
+                return { kind: 'not_found' };
+            }
+
+            if (target.version !== input.expectedVersion) {
+                await client.query('ROLLBACK');
+                return { kind: 'version_conflict' };
+            }
+
+            const deleted = await this.deleteTransaction(client, input.id, input.expectedVersion, input.actorUserId);
+
+            if (!deleted) {
+                await client.query('ROLLBACK');
+                return { kind: 'not_found' };
+            }
+
+            const created = await client.query<TransactionRecord>(sql`
+                INSERT INTO transactions (
+                    type,
+                    account_id,
+                    category_id,
+                    amount,
+                    currency_code,
+                    transaction_date,
+                    description,
+                    created_by,
+                    updated_by
+                )
+                VALUES (
+                    ${input.type},
+                    ${input.accountId}::uuid,
+                    ${input.categoryId}::uuid,
+                    ${input.amount}::numeric,
+                    ${input.currency},
+                    ${input.transactionDate}::date,
+                    ${input.description},
+                    ${input.actorUserId}::uuid,
+                    ${input.actorUserId}::uuid
+                )
                 RETURNING
                     id,
                     type,
@@ -333,11 +415,129 @@ export class PgTransactionsRepository implements ITransactionsRepository {
 
             await client.query('COMMIT');
 
-            if (result.rows[0]) {
-                return { kind: 'ok', transaction: this.toTransactionModel(result.rows[0]) };
+            return {
+                kind: 'ok',
+                deleted: this.toTransactionModel(deleted),
+                created: this.toTransactionModel(created.rows[0]),
+            };
+        } catch (error) {
+            await client.query('ROLLBACK');
+            throw error;
+        } finally {
+            client.release();
+        }
+    }
+
+    public async correctTransfer(input: CorrectTransferRecord): Promise<CorrectTransferResult> {
+        const client = await this.database.getPool().connect();
+
+        try {
+            await client.query('BEGIN');
+
+            const group = await client.query<{ transferGroupId: string | null }>(sql`
+                SELECT transfer_group_id AS "transferGroupId"
+                FROM transactions
+                WHERE id = ${input.id}::uuid
+                  AND deleted_at IS NULL
+            `);
+            const transferGroupId = group.rows[0]?.transferGroupId;
+
+            if (!transferGroupId) {
+                await client.query('ROLLBACK');
+
+                return { kind: 'not_found' };
             }
 
-            return this.resolveMutationMiss(input.id);
+            const locked = await client.query<TransactionRecord>(sql`
+                SELECT
+                    id,
+                    type,
+                    account_id AS "accountId",
+                    category_id AS "categoryId",
+                    transfer_group_id AS "transferGroupId",
+                    amount::text AS amount,
+                    currency_code AS "currency",
+                    transaction_date::text AS "transactionDate",
+                    description,
+                    version,
+                    created_by AS "createdBy",
+                    updated_by AS "updatedBy",
+                    deleted_by AS "deletedBy",
+                    created_at AS "createdAt",
+                    updated_at AS "updatedAt",
+                    deleted_at AS "deletedAt"
+                FROM transactions
+                WHERE transfer_group_id = ${transferGroupId}::uuid
+                  AND deleted_at IS NULL
+                ORDER BY id
+                FOR UPDATE
+            `);
+            const target = locked.rows.find((row) => row.id === input.id);
+
+            if (!target) {
+                await client.query('ROLLBACK');
+                return { kind: 'not_found' };
+            }
+
+            if (target.version !== input.expectedVersion) {
+                await client.query('ROLLBACK');
+                return { kind: 'version_conflict' };
+            }
+
+            const deletedLegs = await this.deleteTransfer(client, transferGroupId, input.actorUserId);
+            const deletedInLeg = deletedLegs.find((row) => row.type === 'TRANSFER_IN');
+            const deletedOutLeg = deletedLegs.find((row) => row.type === 'TRANSFER_OUT');
+
+            if (!deletedInLeg || !deletedOutLeg) {
+                await client.query('ROLLBACK');
+
+                return { kind: 'not_found' };
+            }
+
+            const groupResult = await client.query<{ id: string }>(sql`
+                INSERT INTO transfer_groups DEFAULT VALUES
+                RETURNING id
+            `);
+
+            const createdGroupId = groupResult.rows[0].id;
+
+            const inLeg = await this.insertTransferLeg(client, {
+                type: 'TRANSFER_IN',
+                accountId: input.toAccountId,
+                transferGroupId: createdGroupId,
+                amount: input.amount,
+                currency: input.currency,
+                transactionDate: input.transactionDate,
+                description: input.description,
+                actorUserId: input.actorUserId,
+            });
+
+            const outLeg = await this.insertTransferLeg(client, {
+                type: 'TRANSFER_OUT',
+                accountId: input.fromAccountId,
+                transferGroupId: createdGroupId,
+                amount: input.amount,
+                currency: input.currency,
+                transactionDate: input.transactionDate,
+                description: input.description,
+                actorUserId: input.actorUserId,
+            });
+
+            await client.query('COMMIT');
+
+            return {
+                kind: 'ok',
+                deleted: {
+                    transferGroupId,
+                    in: this.toTransactionModel(deletedInLeg),
+                    out: this.toTransactionModel(deletedOutLeg),
+                },
+                created: {
+                    transferGroupId: createdGroupId,
+                    in: inLeg,
+                    out: outLeg,
+                },
+            };
         } catch (error) {
             await client.query('ROLLBACK');
             throw error;
@@ -392,6 +592,99 @@ export class PgTransactionsRepository implements ITransactionsRepository {
         `);
 
         return this.toTransactionModel(result.rows[0]);
+    }
+
+    /**
+     * Deletes one income or expense row already locked in `client`'s transaction.
+     *
+     * @param client Open database transaction.
+     * @param id Transaction id.
+     * @param expectedVersion Version read under the lock.
+     * @param actorUserId User recorded as the deleter.
+     * @returns The deleted row, or `undefined` when the version no longer matches.
+     */
+    private async deleteTransaction(
+        client: PoolClient,
+        id: string,
+        expectedVersion: number,
+        actorUserId: string,
+    ): Promise<TransactionRecord | undefined> {
+        const result = await client.query<TransactionRecord>(sql`
+            UPDATE transactions
+            SET
+                version = version + 1,
+                updated_by = ${actorUserId}::uuid,
+                updated_at = now(),
+                deleted_by = ${actorUserId}::uuid,
+                deleted_at = now()
+            WHERE id = ${id}::uuid
+              AND version = ${expectedVersion}
+              AND deleted_at IS NULL
+            RETURNING
+                id,
+                type,
+                account_id AS "accountId",
+                category_id AS "categoryId",
+                transfer_group_id AS "transferGroupId",
+                amount::text AS amount,
+                currency_code AS "currency",
+                transaction_date::text AS "transactionDate",
+                description,
+                version,
+                created_by AS "createdBy",
+                updated_by AS "updatedBy",
+                deleted_by AS "deletedBy",
+                created_at AS "createdAt",
+                updated_at AS "updatedAt",
+                deleted_at AS "deletedAt"
+        `);
+
+        return result.rows[0];
+    }
+
+    /**
+     * Deletes both legs of a transfer already locked in `client`'s transaction.
+     *
+     * @param client Open database transaction.
+     * @param transferGroupId Group shared by the two legs.
+     * @param actorUserId User recorded as the deleter.
+     * @returns The deleted legs.
+     */
+    private async deleteTransfer(
+        client: PoolClient,
+        transferGroupId: string,
+        actorUserId: string,
+    ): Promise<TransactionRecord[]> {
+        const result = await client.query<TransactionRecord>(sql`
+            UPDATE transactions
+            SET
+                version = version + 1,
+                updated_by = ${actorUserId}::uuid,
+                updated_at = now(),
+                deleted_by = ${actorUserId}::uuid,
+                deleted_at = now()
+            WHERE transfer_group_id = ${transferGroupId}::uuid
+              AND deleted_at IS NULL
+            RETURNING
+                id,
+                type,
+                account_id AS "accountId",
+                category_id AS "categoryId",
+                transfer_group_id AS "transferGroupId",
+                amount::text AS amount,
+                currency_code AS "currency",
+                transaction_date::text AS "transactionDate",
+                description,
+                version,
+                created_by AS "createdBy",
+                updated_by AS "updatedBy",
+                deleted_by AS "deletedBy",
+                created_at AS "createdAt",
+                updated_at AS "updatedAt",
+                deleted_at AS "deletedAt"
+        `);
+
+        return result.rows;
     }
 
     private async resolveMutationMiss(id: string): Promise<TransactionMutationResult> {

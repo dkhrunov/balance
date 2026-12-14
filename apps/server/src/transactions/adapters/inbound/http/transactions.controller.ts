@@ -15,6 +15,10 @@ import {
     CreateTransferRequest,
     CreateTransferResponse,
     DeleteTransactionRequest,
+    CorrectTransactionRequest,
+    CorrectTransactionResponse,
+    CorrectTransferRequest,
+    CorrectTransferResponse,
     QueryTransactionsRequest,
     QueryTransactionsResponse,
     TRANSACTION_ERROR_CODES,
@@ -35,11 +39,17 @@ import {
     IDeleteTransactionUseCase,
     IGetTransactionUseCase,
     IQueryTransactionsUseCase,
+    ICorrectTransactionUseCase,
+    ICorrectTransferUseCase,
     QUERY_TRANSACTIONS_USE_CASE,
+    CORRECT_TRANSACTION_USE_CASE,
+    CORRECT_TRANSFER_USE_CASE,
 } from '../../../application';
 import { CreateTransactionDto } from './dto/create-transaction.dto';
 import { CreateTransferDto } from './dto/create-transfer.dto';
 import { DeleteTransactionDto } from './dto/delete-transaction.dto';
+import { CorrectTransactionDto } from './dto/correct-transaction.dto';
+import { CorrectTransferDto } from './dto/correct-transfer.dto';
 
 @Controller('transactions')
 export class TransactionsController {
@@ -54,6 +64,10 @@ export class TransactionsController {
         private readonly createTransferUseCase: ICreateTransferUseCase,
         @Inject(DELETE_TRANSACTION_USE_CASE)
         private readonly deleteTransactionUseCase: IDeleteTransactionUseCase,
+        @Inject(CORRECT_TRANSACTION_USE_CASE)
+        private readonly correctTransactionUseCase: ICorrectTransactionUseCase,
+        @Inject(CORRECT_TRANSFER_USE_CASE)
+        private readonly correctTransferUseCase: ICorrectTransferUseCase,
     ) {}
 
     @Get()
@@ -112,6 +126,47 @@ export class TransactionsController {
         };
 
         return this.createTransferUseCase.execute(user.id, payload);
+    }
+
+    @Post('transfers/:id/correction')
+    @UseGuards(CsrfOriginGuard, AuthGuard)
+    public correctTransfer(
+        @CurrentUser() user: UserIdentity,
+        @Param('id') transactionId: string,
+        @Body() body: CorrectTransferDto,
+    ): Promise<CorrectTransferResponse> {
+        const payload: CorrectTransferRequest = {
+            version: body.version,
+            fromAccountId: body.fromAccountId,
+            toAccountId: body.toAccountId,
+            amount: body.amount,
+            currency: body.currency,
+            transactionDate: body.transactionDate,
+            description: body.description,
+        };
+
+        return this.correctTransferUseCase.execute(user.id, transactionId, payload);
+    }
+
+    @Post(':id/correction')
+    @UseGuards(CsrfOriginGuard, AuthGuard)
+    public correctTransaction(
+        @CurrentUser() user: UserIdentity,
+        @Param('id') transactionId: string,
+        @Body() body: CorrectTransactionDto,
+    ): Promise<CorrectTransactionResponse> {
+        const payload: CorrectTransactionRequest = {
+            version: body.version,
+            type: body.type,
+            accountId: body.accountId,
+            categoryId: body.categoryId,
+            amount: body.amount,
+            currency: body.currency,
+            transactionDate: body.transactionDate,
+            description: body.description,
+        };
+
+        return this.correctTransactionUseCase.execute(user.id, transactionId, payload);
     }
 
     @Get(':id')

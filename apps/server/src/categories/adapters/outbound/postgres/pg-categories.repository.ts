@@ -116,7 +116,7 @@ export class PgCategoriesRepository implements ICategoriesRepository {
         return this.toCategoryModel(result.rows[0]);
     }
 
-    public async updateActive(input: UpdateCategoryRecord): Promise<CategoryMutationResult> {
+    public async update(input: UpdateCategoryRecord): Promise<CategoryMutationResult> {
         const result = await this.database.getPool().query<CategoryRecord>(sql`
             UPDATE categories
             SET
@@ -149,7 +149,7 @@ export class PgCategoriesRepository implements ICategoriesRepository {
         return this.resolveMutationMiss(input.id);
     }
 
-    public async softDeleteActive(input: SoftDeleteCategoryRecord): Promise<CategoryMutationResult> {
+    public async softDelete(input: SoftDeleteCategoryRecord): Promise<CategoryMutationResult> {
         const result = await this.database.getPool().query<CategoryRecord>(sql`
             UPDATE categories
             SET

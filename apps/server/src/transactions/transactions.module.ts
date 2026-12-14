@@ -11,6 +11,10 @@ import {
     CreateTransferUseCase,
     DELETE_TRANSACTION_USE_CASE,
     DeleteTransactionUseCase,
+    CORRECT_TRANSACTION_USE_CASE,
+    CORRECT_TRANSFER_USE_CASE,
+    CorrectTransactionUseCase,
+    CorrectTransferUseCase,
     GET_TRANSACTION_USE_CASE,
     GetTransactionUseCase,
     QUERY_TRANSACTIONS_USE_CASE,
@@ -30,6 +34,8 @@ import { PgTransactionsRepository } from './adapters/outbound';
         { provide: CREATE_TRANSACTION_USE_CASE, useClass: CreateTransactionUseCase },
         { provide: CREATE_TRANSFER_USE_CASE, useClass: CreateTransferUseCase },
         { provide: DELETE_TRANSACTION_USE_CASE, useClass: DeleteTransactionUseCase },
+        { provide: CORRECT_TRANSACTION_USE_CASE, useClass: CorrectTransactionUseCase },
+        { provide: CORRECT_TRANSFER_USE_CASE, useClass: CorrectTransferUseCase },
     ],
     exports: [
         QUERY_TRANSACTIONS_USE_CASE,
@@ -37,6 +43,8 @@ import { PgTransactionsRepository } from './adapters/outbound';
         CREATE_TRANSACTION_USE_CASE,
         CREATE_TRANSFER_USE_CASE,
         DELETE_TRANSACTION_USE_CASE,
+        CORRECT_TRANSACTION_USE_CASE,
+        CORRECT_TRANSFER_USE_CASE
     ],
 })
 export class TransactionsModule {}

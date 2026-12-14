@@ -5,7 +5,6 @@
 export interface CreateTransferRequest {
     readonly fromAccountId: string;
     readonly toAccountId: string;
-    /** Positive decimal-safe amount; currency must match both accounts. */
     readonly amount: string;
     readonly currency: string;
     readonly transactionDate: string;

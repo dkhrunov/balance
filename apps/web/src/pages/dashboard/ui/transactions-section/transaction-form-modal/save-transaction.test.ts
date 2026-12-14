@@ -2,12 +2,16 @@
 import { describe, expect, it, vi } from 'vitest';
 import { saveTransaction } from './save-transaction';
 
-const { deleteTransaction, createTransaction } = vi.hoisted(() => ({
+const { deleteTransaction, createTransaction, correctTransaction } = vi.hoisted(() => ({
     deleteTransaction: vi.fn(async (): Promise<never> => {
         await Promise.resolve();
         return {} as never;
     }),
     createTransaction: vi.fn(async (): Promise<never> => {
+        await Promise.resolve();
+        return {} as never;
+    }),
+    correctTransaction: vi.fn(async (): Promise<never> => {
         await Promise.resolve();
         return {} as never;
     }),
@@ -17,6 +21,7 @@ vi.mock('../../../../../shared/api', () => ({
     TransactionsApi: {
         deleteTransaction,
         createTransaction,
+        correctTransaction,
     },
 }));
 
@@ -24,6 +29,7 @@ describe('saveTransaction', () => {
     it('creates without delete on create', async () => {
         deleteTransaction.mockClear();
         createTransaction.mockClear();
+        correctTransaction.mockClear();
 
         await saveTransaction({
             existing: null,
@@ -37,6 +43,7 @@ describe('saveTransaction', () => {
         });
 
         expect(deleteTransaction).not.toHaveBeenCalled();
+        expect(correctTransaction).not.toHaveBeenCalled();
         expect(createTransaction).toHaveBeenCalledWith({
             type: 'EXPENSE',
             accountId: 'acc-1',
@@ -48,9 +55,10 @@ describe('saveTransaction', () => {
         });
     });
 
-    it('deletes then creates on edit', async () => {
+    it('replaces on edit without deleting first', async () => {
         deleteTransaction.mockClear();
         createTransaction.mockClear();
+        correctTransaction.mockClear();
 
         await saveTransaction({
             existing: {
@@ -80,7 +88,17 @@ describe('saveTransaction', () => {
             description: '',
         });
 
-        expect(deleteTransaction).toHaveBeenCalledWith('tx-1', { version: 3 });
-        expect(createTransaction).toHaveBeenCalled();
+        expect(deleteTransaction).not.toHaveBeenCalled();
+        expect(createTransaction).not.toHaveBeenCalled();
+        expect(correctTransaction).toHaveBeenCalledWith('tx-1', {
+            version: 3,
+            type: 'INCOME',
+            accountId: 'acc-1',
+            categoryId: 'cat-2',
+            amount: '8.00',
+            currency: 'USD',
+            transactionDate: '2026-01-02',
+            description: undefined,
+        });
     });
 });

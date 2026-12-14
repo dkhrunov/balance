@@ -32,8 +32,8 @@ function stored(input: CreateTransactionRecord): TransactionModel {
 }
 
 describe('CreateTransactionUseCase transaction date', () => {
-    const create = jest.fn((input: CreateTransactionRecord) => Promise.resolve(stored(input)));
-    const findTransactionsForAccount = jest.fn(() => Promise.resolve([]));
+    const createTransaction = jest.fn((input: CreateTransactionRecord) => Promise.resolve(stored(input)));
+    const findAccountTransactions = jest.fn(() => Promise.resolve([]));
     const getAccount = jest.fn(() =>
         Promise.resolve({
             id: 'acc-1',
@@ -69,7 +69,7 @@ describe('CreateTransactionUseCase transaction date', () => {
 
     function useCase(): CreateTransactionUseCase {
         return new CreateTransactionUseCase(
-            { create, findTransactionsForAccount } as unknown as ITransactionsRepository,
+            { createTransaction, findAccountTransactions } as unknown as ITransactionsRepository,
             { execute: getAccount } as unknown as IGetAccountUseCase,
             { execute: getCategory } as unknown as IGetCategoryUseCase,
             clock,
@@ -77,8 +77,8 @@ describe('CreateTransactionUseCase transaction date', () => {
     }
 
     beforeEach(() => {
-        create.mockClear();
-        findTransactionsForAccount.mockClear();
+        createTransaction.mockClear();
+        findAccountTransactions.mockClear();
         getAccount.mockClear();
         getCategory.mockClear();
     });
@@ -99,7 +99,7 @@ describe('CreateTransactionUseCase transaction date', () => {
         expect((error as BadRequestException).getResponse()).toMatchObject({
             code: TRANSACTION_ERROR_CODES.futureDate,
         });
-        expect(create).not.toHaveBeenCalled();
+        expect(createTransaction).not.toHaveBeenCalled();
         expect(getAccount).not.toHaveBeenCalled();
     });
 
@@ -115,8 +115,8 @@ describe('CreateTransactionUseCase transaction date', () => {
             }),
         ).rejects.toBeInstanceOf(BadRequestException);
 
-        expect(create).not.toHaveBeenCalled();
-        expect(findTransactionsForAccount).not.toHaveBeenCalled();
+        expect(createTransaction).not.toHaveBeenCalled();
+        expect(findAccountTransactions).not.toHaveBeenCalled();
     });
 
     it('accepts today', async () => {
@@ -130,7 +130,7 @@ describe('CreateTransactionUseCase transaction date', () => {
         });
 
         expect(created.transactionDate).toBe('2026-12-14');
-        expect(create).toHaveBeenCalledTimes(1);
+        expect(createTransaction).toHaveBeenCalledTimes(1);
     });
 
     it('accepts a past date', async () => {
@@ -158,6 +158,6 @@ describe('CreateTransactionUseCase transaction date', () => {
         });
 
         expect(created.transactionDate).toBe('2026-12-01');
-        expect(create).toHaveBeenCalledTimes(1);
+        expect(createTransaction).toHaveBeenCalledTimes(1);
     });
 });

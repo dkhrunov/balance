@@ -55,13 +55,13 @@ describe('CreateTransferUseCase transaction date', () => {
             in: leg('TRANSFER_IN', input.toAccountId, input.transactionDate),
         }),
     );
-    const findTransactionsForAccount = jest.fn(() => Promise.resolve([]));
+    const findAccountTransactions = jest.fn(() => Promise.resolve([]));
     const getAccount = jest.fn((id: string) => Promise.resolve(account(id)));
     const clock: IAppClock = { today: () => '2026-12-14' };
 
     function useCase(): CreateTransferUseCase {
         return new CreateTransferUseCase(
-            { createTransfer, findTransactionsForAccount } as unknown as ITransactionsRepository,
+            { createTransfer, findAccountTransactions } as unknown as ITransactionsRepository,
             { execute: getAccount } as unknown as IGetAccountUseCase,
             clock,
         );
@@ -69,7 +69,7 @@ describe('CreateTransferUseCase transaction date', () => {
 
     beforeEach(() => {
         createTransfer.mockClear();
-        findTransactionsForAccount.mockClear();
+        findAccountTransactions.mockClear();
         getAccount.mockClear();
     });
 

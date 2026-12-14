@@ -199,7 +199,7 @@
   - **Acceptance**: Завтрашняя дата у дохода, расхода и перевода → `400` `TRANSACTION_FUTURE_DATE`, записи нет. Сегодня и прошлые даты проходят. Граница считается по `APP_TIMEZONE`: при `Europe/Moscow` операция на местное «сегодня» в 00:30 MSK проходит, хотя в UTC ещё вчера. Отсутствующий или неверный `APP_TIMEZONE` не даёт серверу стартовать. В календаре дни после сегодняшнего недоступны. Тесты server на границу дня и пояс; тест web на `maxDate`.
   - **Blocked by**: transactions-transfer
 
-- [ ] Атомарная замена операции при правке
+- [x] Атомарная замена операции при правке
   - **ID**: transactions-atomic-replace
   - **Tags**: backend, frontend, transactions
   - **Details**: [`docs/requirements/transactions.md`](./docs/requirements/transactions.md) («Поведение на server») — один запрос заменяет доход/расход или перевод: soft-delete исходной и создание новой в одной DB-транзакции, с `expectedVersion`; ADR-0010 сохраняется. Контракт в `@balance/dto/transactions`. Web: `saveTransaction` и `saveTransfer` переходят на этот запрос вместо пары удаление + создание.

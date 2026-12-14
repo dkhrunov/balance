@@ -13,3 +13,11 @@ export {
     IDeleteTransactionUseCase,
     DELETE_TRANSACTION_USE_CASE,
 } from './application/ports/inbound/delete-transaction.use-case';
+export {
+    ICorrectTransactionUseCase,
+    CORRECT_TRANSACTION_USE_CASE,
+} from './application/ports/inbound/correct-transaction.use-case';
+export {
+    ICorrectTransferUseCase,
+    CORRECT_TRANSFER_USE_CASE,
+} from './application/ports/inbound/correct-transfer.use-case';

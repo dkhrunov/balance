@@ -107,7 +107,7 @@ export class PgAccountsRepository implements IAccountsRepository {
         }
     }
 
-    public async updateActive(input: UpdateAccountRecord): Promise<AccountMutationResult> {
+    public async update(input: UpdateAccountRecord): Promise<AccountMutationResult> {
         const result = await this.database.getPool().query<AccountRecord>(sql`
             UPDATE accounts
             SET
@@ -141,7 +141,7 @@ export class PgAccountsRepository implements IAccountsRepository {
         return this.resolveMutationMiss(input.id);
     }
 
-    public async softDeleteActive(input: SoftDeleteAccountRecord): Promise<AccountMutationResult> {
+    public async softDelete(input: SoftDeleteAccountRecord): Promise<AccountMutationResult> {
         const result = await this.database.getPool().query<AccountRecord>(sql`
             UPDATE accounts
             SET

@@ -37,7 +37,7 @@ export class UpdateAccountUseCase implements IUpdateAccountUseCase {
             });
         }
 
-        const result = await this.accountsRepository.updateActive({
+        const result = await this.accountsRepository.update({
             id: accountId,
             name,
             icon,

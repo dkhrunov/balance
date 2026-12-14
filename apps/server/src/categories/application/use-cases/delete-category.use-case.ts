@@ -9,7 +9,7 @@ export class DeleteCategoryUseCase implements IDeleteCategoryUseCase {
     public constructor(@Inject(CATEGORIES_REPOSITORY) private readonly categoriesRepository: ICategoriesRepository) {}
 
     public async execute(actorUserId: string, categoryId: string, request: DeleteCategoryRequest): Promise<Category> {
-        const result = await this.categoriesRepository.softDeleteActive({
+        const result = await this.categoriesRepository.softDelete({
             id: categoryId,
             expectedVersion: request.version,
             actorUserId,

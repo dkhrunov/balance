@@ -47,11 +47,11 @@ export type CreateTransferRecord = {
     readonly actorUserId: string;
 };
 
-/** Both legs returned after an atomic transfer insert. */
-export type CreatedTransferPair = {
+/** Both legs of a transfer. */
+export type TransferLegs = {
     readonly transferGroupId: string;
-    readonly out: TransactionModel;
     readonly in: TransactionModel;
+    readonly out: TransactionModel;
 };
 
 /** Input for soft-deleting an active transaction with optimistic concurrency. */
@@ -60,6 +60,34 @@ export type SoftDeleteTransactionRecord = {
     readonly expectedVersion: number;
     readonly actorUserId: string;
 };
+
+/** Input for replacing an income/expense in one database transaction. */
+export type CorrectTransactionRecord = CreateTransactionRecord & {
+    readonly id: string;
+    readonly expectedVersion: number;
+};
+
+/** Input for replacing both legs of a transfer in one database transaction. */
+export type CorrectTransferRecord = CreateTransferRecord & {
+    readonly id: string;
+    readonly expectedVersion: number;
+};
+
+/** Soft-deleted original and the inserted replacement, or a concurrency miss. */
+export type CorrectTransactionResult =
+    | { readonly kind: 'ok'; readonly deleted: TransactionModel; readonly created: TransactionModel }
+    | { readonly kind: 'not_found' }
+    | { readonly kind: 'version_conflict' };
+
+/** Both removed legs and the new pair, or a concurrency miss. */
+export type CorrectTransferResult =
+    | {
+          readonly kind: 'ok';
+          readonly deleted: TransferLegs;
+          readonly created: TransferLegs;
+      }
+    | { readonly kind: 'not_found' }
+    | { readonly kind: 'version_conflict' };
 
 /**
  * Persistence port for financial transactions (income, expense, transfer legs).
@@ -81,25 +109,32 @@ export interface ITransactionsRepository {
     findActiveById(id: string): Promise<TransactionModel | null>;
 
     /**
+     * Loads both active legs of a transfer.
+     *
+     * @param transferGroupId Group shared by the two legs.
+     */
+    findTransferLegs(transferGroupId: string): Promise<readonly TransactionModel[]>;
+
+    /**
      * Loads non-deleted transactions for an account as balance rows (type/amount/currency).
      *
      * @param accountId Account whose transactions are returned.
      */
-    findTransactionsForAccount(accountId: string): Promise<readonly BalanceTransaction[]>;
+    findAccountTransactions(accountId: string): Promise<readonly BalanceTransaction[]>;
 
     /**
      * Inserts a new income/expense transaction.
      *
      * @param input Create fields and actor.
      */
-    create(input: CreateTransactionRecord): Promise<TransactionModel>;
+    createTransaction(input: CreateTransactionRecord): Promise<TransactionModel>;
 
     /**
      * Inserts TRANSFER_OUT and TRANSFER_IN legs in one database transaction.
      *
      * @param input Transfer fields and actor.
      */
-    createTransfer(input: CreateTransferRecord): Promise<CreatedTransferPair>;
+    createTransfer(input: CreateTransferRecord): Promise<TransferLegs>;
 
     /**
      * Soft-deletes an active transaction when `expectedVersion` matches.
@@ -107,7 +142,23 @@ export interface ITransactionsRepository {
      *
      * @param input Delete target, expected version, and actor.
      */
-    softDeleteActive(input: SoftDeleteTransactionRecord): Promise<TransactionMutationResult>;
+    softDelete(input: SoftDeleteTransactionRecord): Promise<TransactionMutationResult>;
+
+    /**
+     * Soft-deletes an income/expense and inserts its replacement in one database transaction.
+     * A version miss or a missing row rolls the transaction back.
+     *
+     * @param input Target id, expected version, replacement fields, and actor.
+     */
+    correctTransaction(input: CorrectTransactionRecord): Promise<CorrectTransactionResult>;
+
+    /**
+     * Soft-deletes both legs of a transfer and inserts a new pair in one database transaction.
+     * `expectedVersion` is checked on the leg `id`. A miss rolls the transaction back.
+     *
+     * @param input Leg id, expected version, new transfer fields, and actor.
+     */
+    correctTransfer(input: CorrectTransferRecord): Promise<CorrectTransferResult>;
 }
 
 export const TRANSACTIONS_REPOSITORY = Symbol('TRANSACTIONS_REPOSITORY');

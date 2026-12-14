@@ -37,7 +37,7 @@ export class UpdateCategoryUseCase implements IUpdateCategoryUseCase {
             });
         }
 
-        const result = await this.categoriesRepository.updateActive({
+        const result = await this.categoriesRepository.update({
             id: categoryId,
             name,
             icon,

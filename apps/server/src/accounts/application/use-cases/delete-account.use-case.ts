@@ -9,7 +9,7 @@ export class DeleteAccountUseCase implements IDeleteAccountUseCase {
     public constructor(@Inject(ACCOUNTS_REPOSITORY) private readonly accountsRepository: IAccountsRepository) {}
 
     public async execute(actorUserId: string, accountId: string, request: DeleteAccountRequest): Promise<Account> {
-        const result = await this.accountsRepository.softDeleteActive({
+        const result = await this.accountsRepository.softDelete({
             id: accountId,
             expectedVersion: request.version,
             actorUserId,

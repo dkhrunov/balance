@@ -62,14 +62,14 @@ export interface ICategoriesRepository {
      *
      * @param input Update fields, expected version, and actor.
      */
-    updateActive(input: UpdateCategoryRecord): Promise<CategoryMutationResult>;
+    update(input: UpdateCategoryRecord): Promise<CategoryMutationResult>;
 
     /**
      * Soft-deletes an active category when `expectedVersion` matches.
      *
      * @param input Delete target, expected version, and actor.
      */
-    softDeleteActive(input: SoftDeleteCategoryRecord): Promise<CategoryMutationResult>;
+    softDelete(input: SoftDeleteCategoryRecord): Promise<CategoryMutationResult>;
 }
 
 export const CATEGORIES_REPOSITORY = Symbol('CATEGORIES_REPOSITORY');
