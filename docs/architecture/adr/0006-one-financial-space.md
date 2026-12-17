@@ -3,37 +3,15 @@
 - **Status:** Accepted
 - **Date:** 2026-11-02
 
-## Контекст
+This is one financial space for a person or a household: several people, one shared set of accounts. The question was whether to add multi-tenant spaces and account ownership now.
 
-Личное/семейное приложение: несколько пользователей в одном общем финансовом контуре. Нужно решить, вводить ли multi-tenant spaces и ownership счетов.
+There is one financial space and one to many people. Accounts, categories, and balances are shared. Nothing on an account says who owns it or who is a member of it. Operations record who created them. Any signed-in member can change the shared data, subject to authentication and concurrency. `Space`, a space switcher, and `AccountMember` are not built ahead of need. Several spaces would be a new product decision.
 
-## Решение
+## Considered Options
 
-**Одно financial space**, 1–n пользователей.
+- A space per person, with sharing on top. Authorization and the data model get complicated before the product needs them.
+- Account ownership or an access-control list. That contradicts the agreement that who uses which account is social, not a permission row.
 
-- Accounts / categories / balances — общие; нет owner / membership на счёте.
-- Attribution на операциях (`createdBy`).
-- Любой авторизованный пользователь может CRUD общие данные (auth + concurrency).
-- Не строить `Space`, tenant switcher, `AccountMember` «про запас».
+## Consequences
 
-Несколько пространств — отдельное продуктовое решение (может не понадобиться).
-
-## Рассмотренные альтернативы
-
-- **Per-user spaces с sharing** — сложный authz и модель данных раньше продукта.
-- **Account ownership / ACL** — противоречит «социальному соглашению» кто чем пользуется.
-
-## Последствия
-
-### Плюсы
-
-- Простой authz и схема.
-- Attribution на операциях закрывает «кто провёл операцию» без ownership счетов.
-
-### Минусы и компромиссы
-
-- Позже multi-space потребует миграции модели (осознанный trade-off).
-
-### Дальнейшие шаги
-
-- Задача `multi-space-undecided` — только decision, не схема.
+Authorization and the schema stay small, and attribution answers "who entered this" without making accounts owned. A later multi-space product would have to migrate the model. That cost is accepted.

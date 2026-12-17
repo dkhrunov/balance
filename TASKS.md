@@ -172,11 +172,11 @@
   - **Acceptance**: Можно записать доход, расход и перевод; списки пагинируются; суммы верны; атрибуция и фильтры работают; usable на широком viewport.
   - **Blocked by**: accounts-ui, categories-ui, transactions-transfer
 
-- [ ] Убрать неиспользуемый фильтр списка `createdBy`
-  - **ID**: drop-created-by-list-filter
-  - **Tags**: backend, transactions
-  - **Details**: [`docs/requirements/transactions.md`](./docs/requirements/transactions.md), [`docs/requirements/multi-user.md`](./docs/requirements/multi-user.md) — query-фильтр все / я / выбранные пользователи web не вызывает. Убрать его из контракта и API. Поле `createdBy` у транзакции остаётся.
-  - **Acceptance**: `GET /transactions` не принимает `createdBy`. Параметра нет в `@balance/dto` и в web-клиенте. Список по счёту, типу и cursor работает как раньше. В ответе и в таблице `createdBy` на месте. Спеки больше не требуют этого фильтра. Тесты на `?createdBy=` удалены.
+- [ ] Показать фильтр операций счёта по автору
+  - **ID**: transaction-author-filter
+  - **Tags**: frontend, transactions
+  - **Details**: [`docs/requirements/transactions.md`](./docs/requirements/transactions.md), [`docs/requirements/multi-user.md`](./docs/requirements/multi-user.md) — на одном счёте пишут несколько человек. `GET /transactions` уже принимает `createdBy`: `all` / `me` / `users`. Список выбранного счёта по умолчанию — все авторы. Участник может оставить только свои операции или выбранных авторов. Поле `createdBy` в строке остаётся. Фильтр не делает счёт личным.
+  - **Acceptance**: По умолчанию видны операции всех авторов этого счёта. «Только мои» и выбранные авторы уходят в `createdBy` и возвращают соответствующее подмножество. В строке по-прежнему виден автор. Контракт `createdBy` не удалён.
   - **Blocked by**: transactions-income-expense
 
 - [ ] Идемпотентность мутаций транзакций по operationId

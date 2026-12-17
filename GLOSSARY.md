@@ -20,6 +20,14 @@ _Avoid_: operation, entry, payment; операция, проводка, плат
 A movement between two **Account**s in the same currency. It is neither income nor an expense.
 _Avoid_: exchange, conversion; обмен, конвертация
 
+**Transfer leg** — «ноги» или «плечи» перевода/сделки:
+Separate, independent stages or sides of one complex financial operation, settlement, or transfer of funds.
+_Avoid_: entry, posting; проводка, операция
+
+**Ledger** — журнал:
+The **Transaction**s and **Transfer leg**s recorded on one **Account**. That **Account**'s balance is the amount it opened with plus this ledger.
+_Avoid_: book; книга
+
 **Correction** — исправление:
 A replacement of a **Transaction** or a **Transfer**: the original record is withdrawn and a new one takes its place.
 _Avoid_: edit, in-place change; редактирование, правка на месте
@@ -33,5 +41,5 @@ A class of income or expense. Its kind matches the kind of **Transaction**.
 _Avoid_: tag, budget line; тег, статья бюджета
 
 **Attribution** — авторство:
-Who created a record (`createdBy`). The list shows it and does not filter by author.
+Who created a record (`createdBy`). The record is not owned by that person.
 _Avoid_: owner; владелец

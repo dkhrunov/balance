@@ -3,33 +3,15 @@
 - **Status:** Accepted
 - **Date:** 2026-11-02
 
-## Контекст
+JavaScript `number` is the wrong type for money. The domain, the contract, and the database need one representation that does not round behind our backs.
 
-JS `number` (IEEE-754) непригоден для денежных расчётов. Нужна единая модель данных в domain и в БД.
+Money is a decimal string amount plus a currency key from the directory. Arithmetic goes through the domain money helper, never through `number`. PostgreSQL stores the amount as `NUMERIC`. An account's currency is explicit. A person's default currency is only a hint when creating an account.
 
-## Решение
+## Considered Options
 
-- Dto / Domain: `Money = { amount: string; currency: string }` — decimal-safe string amount. `currency` — ключ ISO 4217 из справочника.
-- Арифметика только через domain helpers (`@balance/domain/money`), не через `number`.
-- Persist: PostgreSQL `NUMERIC`.
-- Валюта счета явная; у пользователя `defaultCurrency` указывается только как default при создании.
+- Integer minor units. Possible. A decimal string plus `NUMERIC` is simpler for several currencies and is already the choice.
+- A decimal.js library only on the server. The web still has to enter and show amounts without a float.
 
-## Рассмотренные альтернативы
+## Consequences
 
-- **Integer minor units** — возможно, но string+NUMERIC проще для мультивалютной точнисти и уже приняты.
-- **decimal.js только на сервере** — FE всё равно нужен безопасный ввод/отображение без float.
-
-## Последствия
-
-### Плюсы
-
-- Нет "молчаливого" каста, float bugs на деньгах.
-- Одна абстракция FE ↔ BE ↔ DB.
-
-### Минусы и компромиссы
-
-- Нужна дисциплина не кастовать amount в `number` "для удобства".
-
-### Дальнейшие шаги
-
-- Справочник валют и exchange rates — отдельные задачи.
+There is no silent cast of money to a float, and the same abstraction crosses the web, the server, and the database. Call sites have to refuse the convenient cast to `number`. Exchange rates are a separate decision and are not part of this one.

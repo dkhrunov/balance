@@ -72,7 +72,6 @@ erDiagram
         enum type "INCOME | EXPENSE"
         string name
         string icon "Carbon icon name, default Wallet"
-        string color "Carbon tag key, default blue"
         int version
         uuid created_by FK
         uuid updated_by FK

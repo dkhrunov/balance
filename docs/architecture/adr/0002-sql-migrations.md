@@ -1,45 +1,28 @@
-# ADR-0002: SQL-миграции и schema_migrations
+# ADR-0002: SQL migrations and schema_migrations
 
 - **Status:** Accepted
 - **Date:** 2026-11-07
 
-## Контекст
+The PostgreSQL schema changes with features and there is no ORM, so each change needs a repeatable order and a record of what this database has already applied. Without that, a second run creates objects again and a rollback cannot tell which file to undo.
 
-Схема PostgreSQL меняется вместе с фичами, без ORM. Нужен воспроизводимый порядок применения SQL и запись о том, что уже выполнено на конкретной базе. Иначе повторный запуск создаёт объекты второй раз, а откат не знает, какой файл отменять.
+Each change is a pair of files, `apps/server/migrations/NNN-kebab.up.sql` and `NNN-kebab.down.sql`. `NNN` is the next number with no gaps. The name without the suffix is the migration key.
 
-## Решение
+The journal is `schema_migrations` (`name` primary key, `applied_at`). The runner creates that table when it starts; a numbered up file does not.
 
-- Пара файлов на изменение: `apps/server/migrations/NNN-kebab.up.sql` и `NNN-kebab.down.sql`. `NNN` — следующий номер без пропусков. Имя без суффикса — ключ миграции.
-- Журнал — таблица `schema_migrations` (`name` PK, `applied_at`). Её создаёт раннер при старте, не номерной `.up.sql`.
-- Применение идёт по возрастанию имени. Уже записанное имя пропускается. Один файл — одна транзакция: SQL, затем `INSERT` в журнал, затем `COMMIT`. Ошибка откатывает и SQL, и запись.
-- Откат снимает только последнюю запись журнала (`applied_at`, затем имя) и выполняет её `.down.sql`.
-- Два запуска не идут параллельно: перед работой берётся advisory lock.
+Apply walks names in order, skips a name already recorded, and commits one file plus its journal row in one transaction.
 
-### Как применять
+Rollback takes only the latest journal row, ordered by `applied_at` and then by name, and runs that pair's down file.
 
-- Накатить ожидающие: `npm run db:migrate`.
-- Откатить последнюю: `npm run db:migrate:down`.
-- Уже применённый файл не правят. Следующее изменение схемы — новая пара файлов.
-- Подключение берётся из `apps/server/.env` (`DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_USER`, `DATABASE_PASSWORD`, `DATABASE_NAME`).
+Two runs cannot overlap: the runner takes an advisory lock before it works. An already applied file is not edited; the next schema change is a new pair.
 
-## Рассмотренные альтернативы
+Apply is `npm run db:migrate`. Rollback of the latest migration is `npm run db:migrate:down`. The connection comes from `apps/server/.env`: `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_USER`, `DATABASE_PASSWORD`, `DATABASE_NAME`.
 
-- **Prisma / TypeORM migrations** — тот же отказ, что в ADR-0011: контроль SQL и `NUMERIC` важнее генератора.
-- **Flyway, golang-migrate, node-pg-migrate** — отдельный инструмент ради упорядоченных SQL-файлов. Своего раннера достаточно.
-- **Ручной SQL без журнала** — нельзя безопасно повторить накат и понять, какая миграция последняя.
+## Considered Options
 
-## Последствия
+- Prisma or TypeORM migrations. The same rejection as ADR-0011: control of the SQL and of `NUMERIC` matters more than a generator.
+- Flyway, golang-migrate, or node-pg-migrate. A separate tool for ordered SQL files. Our runner is enough.
+- Hand-run SQL with no journal. A repeat is unsafe, and there is no record of which migration is last.
 
-### Плюсы
+## Consequences
 
-- Схема воспроизводится из репозитория. Повторный `db:migrate` ничего не применяет второй раз.
-- Откат одной последней миграции есть, пока `.down.sql` соответствует `.up.sql`.
-
-### Минусы и компромиссы
-
-- Откатывается только последний шаг, не произвольная середина истории.
-- Дисциплина парных файлов на авторе миграции: раннер не проверяет, что `.down.sql` реально обратен `.up.sql`.
-
-### Дальнейшие шаги
-
-- Нет.
+The schema can be reproduced from the repository, and a second apply does nothing. Only the latest step can be rolled back, and only while its down file still matches its up file. The runner does not prove that the down file is a true inverse.

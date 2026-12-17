@@ -3,32 +3,15 @@
 - **Status:** Accepted
 - **Date:** 2026-11-02
 
-## Контекст
+Financial state is shared by several people, so it cannot live only in one browser. The server is the source of that state.
 
-Финансовое состояние должно быть общим для нескольких пользователей. Источник состояния — сервер.
+The client reads and changes data through the API. Financial state is not stored only in the browser. Mutations keep `operationId`, `version`, and the tombstone from ADR-0008 and ADR-0009.
 
-## Решение
+## Considered Options
 
-- Клиент читает и меняет данные через API. Сервер — единственный источник финансового состояния.
-- Не хранить финансовое состояние только в браузере.
-- Сохранить инварианты мутаций (ADR-0008, ADR-0009): `operationId`, `version`, tombstone.
+- Local storage as the source of financial state. That breaks the shared space and concurrent edits.
+- Dropping `operationId`, `version`, and the tombstone. Rejected. Online concurrency and idempotency still need them.
 
-## Рассмотренные альтернативы
+## Consequences
 
-- **Локальное хранилище как источник финансового состояния** — отвергнуто: ломает общее пространство и конкурентные правки.
-- **Выкинуть operationId/version/tombstone** — отвергнуто: нужны online concurrency и идемпотентность.
-
-## Последствия
-
-### Плюсы
-
-- Узкий DoD: клиент работает с API.
-- Атрибуция и конфликты версий считаются на сервере.
-
-### Минусы и компромиссы
-
-- Без сети клиент не ведёт учёт.
-
-### Дальнейшие шаги
-
-- Нет.
+The client works against the API, and attribution and version conflicts are decided on the server. Without a network the client does not keep the books.

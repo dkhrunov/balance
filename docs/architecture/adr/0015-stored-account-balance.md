@@ -1,48 +1,21 @@
-# ADR-0015: Хранимый баланс счёта, обновляемый в транзакции мутации
+# ADR-0015: Stored account balance
 
 - **Status:** Proposed
 - **Date:** 2026-11-23
 
-## Контекст
+ADR-0005 derives the balance on every read. In practice the web downloads an account's whole ledger to do that itself: unselected accounts show only the opening balance, history cannot be paged, a space-wide summary cannot be built without the ledger on the client, and the funds check reads the ledger outside the write, so two concurrent expenses can both pass.
 
-ADR-0005 выводит баланс из `initialBalance` + ledger при каждом чтении. На практике web грузит **все** транзакции счёта (`fetchAllTransactions`) и считает баланс сам. Отсюда:
+`accounts.balance` becomes a stored cache of the same formula. The ledger stays the source of truth. Each ledger mutation updates the cache in the same PostgreSQL transaction, with an atomic conditional update for the funds check, and a transfer locks both accounts in id order. A scheduled reconciliation compares the cache with the ledger and repairs it. Period totals are SQL aggregates on the server.
 
-- tile счёта показывает баланс только у выбранного счёта, у остальных — `initialBalance`;
-- история не может пагинироваться: без полной выборки баланс неверен;
-- сводку по всем счетам и графики не построить без загрузки всего ledger на клиент;
-- проверка достаточности средств (`assertSufficientOutboundFunds`) читает ledger вне DB-транзакции записи: два конкурентных расхода оба проходят проверку (TOCTOU) и уводят счёт в минус.
+## Considered Options
 
-ADR-0005 в «Дальнейших шагах» допускает materialized aggregate без смены семантики расчёта.
+- Derive on every read (ADR-0005), including one sum per read on the server. The result stays correct and linear in the ledger, and the funds check stays racy without a separate lock. Superseded.
+- A periodic snapshot plus a delta of later operations. A delta on the operation date breaks on backdated operations and on soft delete. A delta on write and delete times works, and still reads a tail on every request. More moving parts than a stored balance for the same or a worse read. The schedule stays, only for reconciliation.
+- Database triggers. The same semantics, outside the application and harder to test, against ADR-0011.
+- An event-sourced projection. More than this product needs.
 
-## Решение
+## Consequences
 
-- `accounts.balance NUMERIC(20,2)` — хранимый **кэш** баланса. Ledger (`transactions`) остаётся источником истины; семантика та же, что у `AccountBalance.derive`.
-- Каждая мутация ledger (создание дохода/расхода, перевода, soft-delete) меняет `accounts.balance` **в той же PostgreSQL-транзакции** атомарным `UPDATE … SET balance = balance ± amount`. Проверка средств — условие того же `UPDATE` (`AND balance >= amount`), поэтому гонки нет.
-- Перевод блокирует оба счёта в детерминированном порядке (по `id`) — без deadlock.
-- Периодическая сверка (reconciliation) сравнивает `balance` с derive по ledger, логирует расхождение и чинит кэш до derived-значения. Запуск — CLI-командой сервера по внешнему расписанию (cron деплоя), без in-process планировщика.
-- Сводки за период (доход/расход) — SQL-агрегаты по `transaction_date` на сервере, не на клиенте.
+Any account's balance is a single-row read, history can be paged, and the funds check is atomic under concurrent writes. Each mutation writes the operation and the account, and holds the account row for the database transaction. A balance edited outside the application can drift until reconciliation. A balance on a past date is not stored; it would be the current balance minus operations after that date.
 
-## Рассмотренные альтернативы
-
-- **Derive на сервере одним `SUM` на каждое чтение** — решает проблему web, но остаётся O(N) на чтение и не закрывает гонку проверки средств без отдельной блокировки. Допустимо как промежуточный шаг; отвергнуто как целевое.
-- **Снимок по cron в техокно + дельта транзакций после снимка** — дельта по `transaction_date` ломается на операциях задним числом и на soft-delete старых строк; дельта по `created_at`/`deleted_at` работает, но даёт два источника (снимок + хвост) и всё равно читает хвост на каждый запрос. Сложнее хранимого баланса при той же или худшей цене чтения. Cron оставлен только для сверки.
-- **Триггеры БД** — та же семантика, но логика уходит из application-слоя и хуже тестируется; конфликтует с ADR-0011.
-- **Event-sourced projection** — избыточно (`principles.md`).
-
-## Последствия
-
-### Плюсы
-
-- Баланс любого счёта — O(1) чтение; web не грузит ledger ради суммы.
-- История пагинируется независимо от баланса.
-- Проверка средств атомарна под конкурентной записью.
-
-### Минусы и компромиссы
-
-- Две записи на мутацию (транзакция + счёт) и row lock счёта на время DB-транзакции.
-- Кэш может разойтись при обходе application-слоя (ручной SQL) — ловит сверка.
-- Баланс на прошлую дату не хранится; считается от текущего баланса минус операции после даты.
-
-### Дальнейшие шаги
-
-- После приёмки: статус `Accepted`, ADR-0005 → `Superseded by ADR-0015`.
+This decision supersedes ADR-0005. The ledger remains the source of truth, and the cache is not in the code yet.

@@ -57,7 +57,7 @@ Read this before a task that changes behavior, a contract, or an invariant.
 
 ## Critical scenarios
 
-- Two users in one space: each mutation records `createdBy`; accounts are shared, not owned. The list shows that attribution. It does not filter by author.
+- Two users in one space: each mutation records `createdBy`; accounts are shared, not owned. The list shows that attribution. It can be narrowed to the caller or to chosen authors; the default is everyone.
 - Concurrent edit of the same entity → `version` conflict, no silent overwrite. Example: both read version 10; the first write stores 11; the second write sent with 10 is rejected.
 - Multi-currency: per-account balances only; never sum mixed currencies without conversion.
 - Duplicate delivery of the same mutation → `operationId` applied once.

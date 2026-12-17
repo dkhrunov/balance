@@ -3,34 +3,16 @@
 - **Status:** Accepted
 - **Date:** 2026-11-02
 
-## Контекст
+A transfer money between two accounts must not look like spending, and a failure must not leave the money on one side only.
 
-Перевод между счетами не должен выглядеть как expense и не должен оставлять частично применённое состояние при сбое.
+A transfer is not an expense. It is two linked transaction rows, out and in, sharing one group id, created in one PostgreSQL transaction. Neither leg has a category. Different currencies are rejected. There is no silent conversion.
 
-## Решение
+## Considered Options
 
-- Перевод (Transfer) — **не** обычный expense.
-- Модель: две связанные строки транзакции (Transaction) (`TRANSFER_OUT` / `TRANSFER_IN`) с общим id группы `transferGroupId`.
-- Создание в **одной** PostgreSQL транзакции (atomic); `categoryId` null на legs transfer.
-- Без "тихой" FX: разные валюты — отдельное правило/отказ (не молчаливая конвертация).
+- One transfer row. Worse for a per-account ledger and for a derived balance.
+- Two independent API calls. A failure can apply only one side.
+- A transfer as an expense plus an income with no group. That corrupts spending totals and loses the link between the legs.
 
-## Рассмотренные альтернативы
+## Consequences
 
-- **Одна строка «transfer»** — хуже для per-account ledger и derived balance.
-- **Два независимых API call** — риск частичного сбоя.
-- **Transfer как expense + income без group** — ломает чистый капитал и связи атрибутов.
-
-## Последствия
-
-### Плюсы
-
-- Atomicity; балансы счетов согласованы.
-- Transfer не искажает общие траты (expense totals).
-
-### Минусы и компромиссы
-
-- UI/API сложнее single-leg create; нужен специальный transfer use case.
-
-### Дальнейшие шаги
-
-- Нет.
+Both balances move together or not at all, and a transfer does not inflate expense totals. The API and the screen need a transfer case of their own, not a single-leg create.

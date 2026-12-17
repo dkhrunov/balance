@@ -3,33 +3,16 @@
 - **Status:** Accepted
 - **Date:** 2026-11-02
 
-## Контекст
+The web and the server need one contract. Copying types, or building the screen before the API, breaks type safety and the order features are delivered.
 
-FE и BE должны говорить на едином контракте. Дублирование DTO и «сначала UI, потом API» ломают type-safety и порядок поставки фич.
+Shared TypeScript DTO types live in `libs/dto` and are imported as `@balance/dto/<domain>`. A feature is delivered contract, then backend, then frontend. Inside a domain the layers are `models`, `requests`, `responses`, `errors` and `constraints`.
 
-## Решение
+## Considered Options
 
-- Общие TypeScript типы DTO в `libs/dto` (`@balance/dto/<domain>`).
-- Порядок фичи: **dto → backend → frontend**; UI не начинать до API этой фичи.
-- Внутри домена: слои `models/`, `requests/`, `responses/`, `errors/`, `constraints/`.
+- OpenAPI with code generation. Possible later. Hand-written TypeScript types are simpler and already in place.
+- Duplicating types inside each app. Rejected. The contracts diverge.
+- tRPC or GraphQL. Extra machinery for this REST API.
 
-## Рассмотренные альтернативы
+## Consequences
 
-- **OpenAPI / codegen** — возможен позже; сейчас ручные TS DTO проще и уже внедрены.
-- **Дублировать типы в apps** — отвергнуто (расхождение контрактов).
-- **tRPC / GraphQL** — лишняя сложность для этого REST API.
-
-## Последствия
-
-### Плюсы
-
-- Один источник правды для общих данных.
-- Предсказуемый порядок реализации в TASKS.
-
-### Минусы и компромиссы
-
-- Изменение контракта трогает три слоя в одном PR/серии.
-
-### Дальнейшие шаги
-
-- Нет. Контракт описан в `docs/requirements/contracts.md`.
+One source for the shared shapes, and a predictable implementation order. A contract change touches the contract, the server, and the web together.

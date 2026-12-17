@@ -1,36 +1,18 @@
-# ADR-0008: idempotency operations
+# ADR-0008: operationId and version
 
 - **Status:** Accepted
 - **Date:** 2026-11-02
 
-## Контекст
+Several people share one online financial space, and the network or the screen can send the same request twice. A retry must be safe, and a concurrent edit must not be last-write-wins.
 
-Несколько пользователей онлайн; сеть и UI могут повторить запрос. Нужны безопасные retries и запрет тихой перезаписи при конкуретном редактировании и работе с приложением.
+Every mutation carries a client `operationId` and is applied once. A concurrent edit carries the `version` the client read; a mismatch is a conflict, not a silent overwrite. Both fields are invariants of the online multi-user financial space.
 
-## Решение
+## Considered Options
 
-- Каждое изменение несёт client `operationId`; повтор с тем же id применяется один раз (idempotent).
-- Конкурентные изменения сущностей несут `version`; update с `expectedVersion` → при несовпадении `409 Conflict` (вместо last-write-wins).
+- Last-write-wins. Rejected for financial entities.
+- Comparing `updatedAt` only. Weaker than an explicit integer `version`.
+- Idempotency only at a gateway, in a cache. Without `operationId` on the contract, the client cannot reproduce the same retry.
 
-Эти поля — инварианты **online multi-user**.
+## Consequences
 
-## Рассмотренные альтернативы
-
-- **Last-write-wins** — отвергнуто для финансовых сущностей.
-- **Только `updatedAt` compare** — слабее явного integer `version`.
-- **Idempotency только на gateway (Redis)** — без `operationId` в контракте сложнее воспроизвести на клиенте.
-
-## Последствия
-
-### Плюсы
-
-- Безопасные retries; явные конфликты.
-- Контракт готов к будущим клиентским очередям без смены семантики мутаций.
-
-### Минусы и компромиссы
-
-- Клиент обязан хранить/генерировать `operationId` и передавать `version`.
-
-### Дальнейшие шаги
-
-- Нет.
+Retries are safe and conflicts are explicit. The contract can later grow a client queue without changing what a mutation means. The client has to generate `operationId` and send `version`. `operationId` is not on the API yet; `version` is.

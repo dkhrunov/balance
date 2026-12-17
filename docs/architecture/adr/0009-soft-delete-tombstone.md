@@ -3,32 +3,15 @@
 - **Status:** Accepted
 - **Date:** 2026-11-02
 
-## Контекст
+The financial space is visible to several people at once. Physically deleting a row hides the deletion from other sessions and breaks the history the balances depend on.
 
-Общее финансовое пространство, которое видно сразу нескольким пользователям. Физическое удаление скрывает факт удаления от других сессий и ломает историчность операций.
+Shared financial entities are withdrawn by setting `deletedAt`, a tombstone, instead of being removed. Lists and balances honor that tombstone. This is for multi-user consistency, not for a local queue.
 
-## Решение
+## Considered Options
 
-Вместо жесткого удаления записей из DB, хранится статус удаления в `deletedAt` (tombstone). Списки и балансы учитывают tombstone.
+- Hard delete. Other people never see the removal, references break, and amounts disappear.
+- A delete event log with no tombstone on the entity. Current queries get harder for the same fact.
 
-Нужно для **multi-user consistency**, не как требование для локальной очереди.
+## Consequences
 
-## Рассмотренные альтернативы
-
-- **Hard delete** — другие пользователи не видят удаление; риск битых ссылок и «исчезнувших» сумм.
-- **Только delete event log без tombstone на entity** — сложнее текущие запросы.
-
-## Последствия
-
-### Плюсы
-
-- Удаление наблюдаемо; ledger остаётся согласованным.
-- Простые фильтры `WHERE deleted_at IS NULL`.
-
-### Минусы и компромиссы
-
-- Таблицы растут; политика retention/purge ещё не задана.
-
-### Дальнейшие шаги
-
-- Нет.
+A removal is observable and the ledger stays consistent. Active lists are a filter on `deletedAt`. Tables grow, and no retention or purge policy is decided yet.

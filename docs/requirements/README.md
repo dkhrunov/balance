@@ -1,12 +1,12 @@
 # Requirements
 
-Требования Balance.
+Balance requirements.
 
-Новую спеку пишет `to-spec` по [SPEC-FORMAT.md](../../.cursor/skills/to-spec/SPEC-FORMAT.md).
+A new spec is written by `to-spec` from [SPEC-FORMAT.md](../../.cursor/skills/to-spec/SPEC-FORMAT.md): problem, solution, user stories, implementation and testing decisions.
 
-Правила живой спеки — [`AGENTS.md`](../../AGENTS.md).
+Living-spec rules are in [`AGENTS.md`](../../AGENTS.md).
 
-## Индекс реализации (сверено с кодом 2026-11-07)
+## Implementation index (checked against the code on 2026-11-07)
 
 | Spec                                                         | Implementation |
 | ------------------------------------------------------------ | -------------- |

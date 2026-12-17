@@ -3,34 +3,15 @@
 - **Status:** Accepted
 - **Date:** 2026-11-02
 
-## Контекст
+Web, server, and the shared TypeScript contracts live in one Nx monorepo so the wire types are not copied and dependency boundaries stay explicit.
 
-Нужен один репозиторий для web (React), server (NestJS) и shared TypeScript-контрактов без дублирования типов и с явными границами зависимостей.
+The applications are `apps/web` and `apps/server`. The shared libraries are `libs/dto` and `libs/domain`. Environment and secrets stay inside each app. There is no shared `libs/config`.
 
-## Решение
+## Considered Options
 
-Использовать **Nx** monorepo:
+- Separate frontend and backend repositories. The contracts drift and stay hard to keep in step.
+- Turborepo or plain npm workspaces without Nx. Weaker generators and boundary enforcement. Nx is already the workspace.
 
-- `apps/web`, `apps/server` — исполняемые приложения;
-- `libs/dto`, `libs/domain` — shared libraries;
-- env / secrets только внутри apps (нет shared `libs/config`).
+## Consequences
 
-## Рассмотренные альтернативы
-
-- **Отдельные репозитории FE/BE** — дублирование DTO, сложнее держать контракт в sync.
-- **Turborepo / plain npm workspaces без Nx** — меньше генераторов и enforcement границ; Nx уже выбран в workspace.
-
-## Последствия
-
-### Плюсы
-
-- Единый graph, lint boundaries, общие команды.
-- Контракты живут рядом с потребителями.
-
-### Минусы и компромиссы
-
-- Кривая обучения Nx; CI должен учитывать affected projects.
-
-### Дальнейшие шаги
-
-- Нет.
+One project graph, lint boundaries, and contracts next to both consumers. Nx has a learning curve, and CI has to respect affected projects.

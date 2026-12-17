@@ -1,36 +1,18 @@
-# ADR-0011: Nest + raw PostgreSQL + hexagonal
+# ADR-0011: Nest, raw PostgreSQL, and hexagonal modules
 
 - **Status:** Accepted
 - **Date:** 2026-11-02
 
-## Контекст
+The backend has to be testable, with a visible boundary between domain, application, and infrastructure, and without an ORM hiding the SQL that money and locks depend on.
 
-Backend должен быть тестируемым, с явными границами domain/application/infrastructure, без ORM-магии и SQL.
+The application framework is NestJS. PostgreSQL is queried with `pg` and `@ts-safeql/sql-tag`: raw SQL, typed queries. Each feature is a hexagonal module: HTTP in, use cases, ports, Postgres adapters. Schema changes are the SQL migrations in `apps/server/migrations/`, recorded as ADR-0002 describes.
 
-## Решение
+## Considered Options
 
-- **NestJS** основной framework приложения.
-- **PostgreSQL** через `pg` + `@ts-safeql/sql-tag` (raw SQL, typed queries) — см. skill `raw-postgresql`.
-- Модули по feature с **hexagonal** layout: inbound HTTP → use cases → ports → Postgres adapters — см. skill `hexagonal-architecture`.
-- Migrations в `apps/server/migrations/`. Учёт применённых файлов — [ADR-0002](./0002-sql-migrations.md).
+- Prisma or TypeORM. Faster to start, and worse control of `NUMERIC`, SQL, and lock patterns.
+- A textbook clean architecture without Nest. Extra frame around a dependency-injection system we already have.
+- Redis or queues added for later. Not without a concrete need.
 
-## Рассмотренные альтернативы
+## Consequences
 
-- **Prisma / TypeORM** — быстрее стартовать, хуже контроль NUMERIC/SQL и lock patterns.
-- **Clean architecture «по книжке» без Nest** — лишний каркас; Nest DI уже есть.
-- **Redis/queues «на будущее»** — не добавлять без конкретной нужды.
-
-## Последствия
-
-### Плюсы
-
-- SQL и money под контролем; use cases тестируются через ports.
-- Skills в репо описывают как писать.
-
-### Минусы и компромиссы
-
-- Больше boilerplate портов/adapters, чем у «fat ORM service».
-
-### Дальнейшие шаги
-
-- Нет. Поведенческие инварианты БД/concurrency — в `docs/requirements/idempotency-concurrency.md`; структура модулей — в skill (`hexagonal-architecture`), не в отдельной спеке.
+SQL and money stay under our control, and use cases can be tested through ports. There is more port and adapter boilerplate than a single ORM service would have. Behavioral database rules stay in the idempotency spec; module shape stays in the architecture skill, not in a second spec.

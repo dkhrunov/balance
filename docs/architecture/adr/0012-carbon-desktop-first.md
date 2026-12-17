@@ -3,32 +3,14 @@
 - **Status:** Accepted
 - **Date:** 2026-11-02
 
-## Контекст
+The interface needs a predictable system instead of a design system of our own, and the layout we accept is a wide desktop screen.
 
-Нужен предсказуемый enterprise UI без своей design-system. Приёмка — на wide viewport.
+The UI is IBM Carbon, including charts when analytics needs them. Styles are SCSS modules, and Carbon is pulled in through its SCSS entry. Acceptance is the Carbon `lg+` viewport: side navigation, data tables, and forms. Before a UI change, the Carbon foundations, components, and patterns are checked, including the Carbon docs available to the agent.
 
-## Решение
+## Considered Options
 
-- Только **IBM Carbon** (`@carbon/react`, charts позже для analytics).
-- Styles: **SCSS** + CSS Modules; Carbon стили через `@use '@carbon/react'`.
-- Desktop-first: принять на Carbon `lg+` (SideNav, DataTable, forms).
-- Перед UI-изменением — исследовать Carbon Foundations / Components / Patterns (+ Carbon MCP / carbon-builder skill).
+- A custom UI kit, or Tailwind alone. That duplicates Carbon and drops its accessibility and tokens.
 
-## Рассмотренные альтернативы
+## Consequences
 
-- **Свой UI kit / Tailwind-only** — дублирует Carbon и ломает a11y/tokens.
-
-## Последствия
-
-### Плюсы
-
-- Единый visual/a11y язык; меньше custom CSS.
-- Чёткий DoD viewport.
-
-### Минусы и компромиссы
-
-- Carbon ограничения иногда требуют composition, а не CSS-хаков (см. AGENTS hacks stop-gate).
-
-### Дальнейшие шаги
-
-- Нет.
+One visual and accessibility language, and less custom CSS, with a clear viewport for what "done" means. When Carbon does not compose the way we want, the answer is a different composition, not a fight with its internal classes.

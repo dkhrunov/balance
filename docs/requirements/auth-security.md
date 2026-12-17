@@ -6,43 +6,66 @@ implementation: partial
 verified_at: 2026-11-07
 ---
 
-# Auth и security
+# Auth and security
 
-## Постановка задачи
+## Problem Statement
 
-JWT-сессия для SPA без токенов в доступном для JS хранилище; авторизация на каждом backend-запросе.
+The financial space is online and shared. A person needs a session that the page's scripts cannot read, and every change has to be checked on the server. People are invited, not self-registered, and a password guess must not reveal whether an email exists.
 
-## Правила и инварианты
+## Solution
 
-### Пользователи
+Sign-in uses an email and a password issued for this space. The session is a short-lived access token and a rotating refresh token, both in cookies the page cannot read. The server checks every request. Preferences stay private to their owner; everything financial is shared by every signed-in member.
 
-- Публичная регистрация не нужна; пользователи создаются через admin/DB seed.
-- Пароли: Argon2 или bcrypt; никогда в открытом виде.
-- JWT payload без чувствительных данных.
+## User Stories
 
-### Сессия
+1. As a member of the financial space, I want to sign in with the email and password I was given, so that I can open the financial space.
+2. As a member of the financial space, I want to be told that accounts are created by an administrator, so that I do not look for a way to register myself.
+3. As a member of the financial space, I want a wrong email or password to be refused with one message, so that the failure does not tell me which of the two was wrong.
+4. As a member of the financial space, I want repeated failures to be slowed, so that guessing a password is not practical.
+5. As a member of the financial space, I want that slowdown to say nothing about whether the email exists, so that the limit is not an account probe.
+6. As a member of the financial space, I want a successful sign-in to clear my recent failures, so that a later typo is not punished for an old one.
+7. As a member of the financial space, I want to stay signed in across reloads, so that I am not asked again on every page.
+8. As a member of the financial space, I want the page scripts never to see my tokens, so that a script injected into the page cannot copy the session.
+9. As a member of the financial space, I want to see the email and name I am signed in as, so that I know which person this session is.
+10. As a member of the financial space, I want to sign out, so that this browser no longer acts as me.
+11. As a member of the financial space, I want a stolen refresh token that is used twice to end the session, so that a replay after rotation does not keep working.
+12. As a member of the financial space, I want every financial request checked on the server, so that hiding a button is not what protects the financial space.
+13. As a member of the financial space, I want every signed-in member to reach the same accounts, categories, and operations, so that authorization matches the one shared space.
+14. As a member of the financial space, I want only myself to read and change my preferences, so that my language and theme are not part of the shared financial space.
+15. As a member of the financial space, I want financial details kept out of the address bar, so that a shared link or a log does not carry amounts and notes.
 
-- Короткоживущий access JWT + refresh-токен с ротацией (rotating refresh).
-- Сроки жизни задаются только переменными окружения сервера: `AUTH_ACCESS_TTL`, `AUTH_REFRESH_TTL`, `AUTH_SESSION_TTL`. Числа не зашиты в код. Обязательное соотношение: access < refresh ≤ session. Конфигурация, которая его нарушает, не даёт серверу стартовать.
-- Оба — только в `HttpOnly`, `Secure`, `SameSite=Strict` cookies (`Secure` можно выключить только для локальной разработки по HTTP).
-- JS на фронтенде не читает и не сохраняет токены; идентичность пользователя восстанавливается через `GET /auth/me`.
-- `POST /auth/login`, `POST /auth/refresh` (с ротацией refresh-токена), `POST /auth/logout`.
-- Refresh-токен непрозрачный (opaque), в PostgreSQL хранится только хеш; повторное использование после ротации → отзыв сессии.
-- CSRF: проверка `Origin` из allow-листа + CORS с credentials на небезопасных запросах.
+## Implementation Decisions
 
-### Безопасность / authz
+- There is no public registration. People are created by an administrator or a database seed.
+- Passwords are Argon2 or bcrypt, never stored in the clear. The JWT payload carries no sensitive data.
+- The session is a short-lived access JWT plus a rotating refresh token. Lifetimes come only from server environment variables `AUTH_ACCESS_TTL`, `AUTH_REFRESH_TTL`, and `AUTH_SESSION_TTL`. Nothing is hardcoded. The required relation is access < refresh ≤ session. A configuration that breaks it prevents the server from starting.
+- Both tokens are only in `HttpOnly`, `Secure`, `SameSite=Strict` cookies. `Secure` may be off only for local HTTP development.
+- Frontend JavaScript does not read or store tokens. Identity is restored with `GET /auth/me`. The signed-in person can see their email and display name, and can sign out.
+- Endpoints: `POST /auth/login`, `POST /auth/refresh` (rotates the refresh token), `POST /auth/logout`.
+- The refresh token is opaque. PostgreSQL stores only its hash. Reuse after rotation revokes the session.
+- CSRF protection is an allow-listed `Origin` check plus CORS with credentials on unsafe requests.
+- The frontend does not hold the password, the JWT secret, or database credentials.
+- The backend checks authentication and authorization on every request. The frontend is not a security boundary.
+- Any authenticated member can access all financial data in the space. Preferences are owner-only.
+- Login attempt limits are stored in PostgreSQL, not in process memory. The limit is 5 failures per normalized email in 15 minutes and 30 failures per IP in 15 minutes. Over the limit the response is `429` and does not say whether the email exists. A successful sign-in resets that email's counter. A wrong password stays a single generic failure.
+- Contract: `@balance/dto/auth`, `@balance/dto/users`.
 
-- Не хранить пароль / JWT secret / учётные данные БД во frontend.
-- Не класть чувствительные финансовые данные в URL.
-- Backend всегда проверяет аутентификацию и права доступа; фронтенд не является границей безопасности.
-- Любой аутентифицированный пользователь имеет доступ ко всем финансовым данным в едином пространстве; preferences — только у владельца.
-- Защита `POST /auth/login` от подбора пароля (задача `login-attempt-limit`). Счётчики неудачных попыток хранятся в PostgreSQL, не в памяти процесса. Лимит: 5 неудач на нормализованный email за 15 минут и 30 неудач на IP за 15 минут. При превышении — `429`, без сообщения о том, существует ли email. Успешный вход сбрасывает счётчик этого email. Ответ на неверный пароль остаётся общим и не говорит, не найден пользователь или неверен пароль.
+## Testing Decisions
 
-## Контракты
+Tests cover sign-in success, a generic failure that does not distinguish a missing person from a bad password, lockout by email and by IP, reset on success, refresh rotation, reuse revocation, logout, and a request without a session being rejected. A preferences request by another member is forbidden; a financial request by any member is allowed. Prior art is the auth API tests. They assert status codes and the absence of token material in the JSON body.
 
-- `@balance/dto/auth`, `@balance/dto/users`
+## Out of Scope
 
-## Связанное
+- Public registration.
+- Tokens in `localStorage` or in any store the page can read.
+- Per-account or per-person financial permissions.
+
+## Further Notes
+
+The login attempt limit is not built yet. The profile screen shows email and display name; its visible copy is not yet going through i18n.
+
+## Links
 
 - ADR-0007
-- [`users-preferences.md`](./users-preferences.md) (authz-правило «preferences только владельцу» определено здесь)
+- [`users-preferences.md`](./users-preferences.md)
+- [`multi-user.md`](./multi-user.md)

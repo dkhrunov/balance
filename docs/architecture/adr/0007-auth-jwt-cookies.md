@@ -3,35 +3,16 @@
 - **Status:** Accepted
 - **Date:** 2026-11-02
 
-## Контекст
+The web app needs a signed-in session, and the access token must not sit where page scripts can read it. A token in script-reachable storage is stolen with the page.
 
-Нужна авторизованная сессия для SPA без хранения access token в доступном из JS месте из-за риска угрозы XSS.
+The session is a short-lived access JWT plus a rotating refresh token. Both live only in `HttpOnly`, `Secure`, `SameSite=Strict` cookies. `Secure` may be off only for local HTTP. The page does not read or store tokens; it learns who is signed in from the auth endpoint. The refresh token is opaque, only its hash is stored, and reuse after rotation revokes the session. Unsafe requests are checked against an allow-listed `Origin`, with credentialed CORS.
 
-## Решение
+## Considered Options
 
-- Short-lived access JWT + rotating refresh token.
-- Оба только в `HttpOnly`, `Secure`, `SameSite=Strict` cookies (Secure может быть off только для local HTTP).
-- Frontend JS не читает и не хранит токены; identity через `GET /auth/me`.
-- Refresh: opaque token, hash в PostgreSQL, rotation + reuse detection.
-- CSRF: allowlisted `Origin` + CORS credentials на unsafe requests.
+- A bearer token in `localStorage`. Easier for non-browser clients, and worse under XSS.
+- A server session cookie only. Viable. The access JWT plus refresh already matches the auth spec.
+- Public registration. Not needed. People are created by a seed or an administrator.
 
-## Рассмотренные альтернативы
+## Consequences
 
-- **Bearer token в localStorage** — удобнее для клиентов, хуже при XSS.
-- **Session cookie only (server session)** — возможно, но JWT access + refresh уже реализованы и соответствуют SPEC.
-- **Public registration** — не нужна; users через seed / admin.
-
-## Последствия
-
-### Плюсы
-
-- Токены недоступны JS; модель XSS понятнее.
-- Refresh rotation ограничивает replay.
-
-### Минусы и компромиссы
-
-- Нужна проверка CSRF Origin.
-
-### Дальнейшие шаги
-
-- Нет.
+Page scripts cannot read the tokens, so the XSS story is narrower, and refresh rotation limits replay. Unsafe requests need the `Origin` check.

@@ -7,73 +7,56 @@ implementation: partial
 
 # Categories
 
-## Постановка задачи
+## Problem Statement
 
-Раздельные категории дохода и расхода в общем финансовом пространстве.
+Income and expenses need a shared vocabulary. A category has to stay the same kind it was created as, and stay recognizable by its name and icon.
 
-## Правила и инварианты
+## Solution
 
-- Тип: `INCOME` | `EXPENSE`. Задаётся только при создании и дальше не меняется. Обновление принимает имя, иконку и цвет, не тип.
-- Имя: 1–120 символов после trim.
-- Общее пространство, без владельца. Любой аутентифицированный пользователь может CRUD любую категорию.
-- Soft-delete (`deletedAt`) и `version`. Удаление категории, на которую ссылаются транзакции, разрешено. Транзакции сохраняют `categoryId` и по-прежнему показывают имя, иконку и цвет категории. Удалённая категория пропадает из активного списка и не выбирается для новой операции. `categoryId` у истории не обнуляется и транзакции не удаляются вместе с категорией.
-- Поля и связи — [`ERD.md`](./ERD.md).
+The space has separate income categories and expense categories. Any member can create, rename, and withdraw them. Each has a name and an icon. The kind is chosen once. Withdrawing a category hides it from new operations. Existing operations keep their `categoryId` and are not deleted with the category.
 
-### Иконка
+## User Stories
 
-- Колонка `icon`, `text NOT NULL`. Это имя экспорта Carbon-иконки (`Wallet`, `ShoppingCart`), не URL, не SVG и не emoji.
-- Длина 1–64 символа. Пробелы по краям не обрезаются: имя сравнивается как есть.
-- Создание: поле можно не передавать. Тогда сервер пишет `Wallet`.
-- Обновление: поле обязано прийти вместе с именем, цветом и `version`.
-- Сервер не сверяет имя с каталогом иконок. Каталог живёт в web: picker предлагает фиксированный набор, тот же, из которого рисуется список.
-- Неизвестное имя сервер сохраняет. Web рисует вместо него `Wallet` и не подменяет сохранённое значение.
-- Иконка не кодирует тип. Две категории одного типа могут делить одну иконку.
-- Где видна: список на `/settings` (иконка строки), выбор категории в форме операции, строка операции в таблице. Рядом всегда имя категории.
+1. As a member of the financial space, I want income categories and expense categories kept apart, so that I pick a category that matches the operation I am recording.
+2. As a member of the financial space, I want to create a category with a name and an icon, so that I can tell it apart in a list and next to an operation.
+3. As a member of the financial space, I want a new category to start from a default icon when I do not choose one, so that it is still visible.
+4. As a member of the financial space, I want the kind to be chosen only when I create the category, so that an income category cannot later become an expense category.
+5. As a member of the financial space, I want to rename a category and change its icon, so that the label can improve without a new category.
+6. As a member of the financial space, I want a name of 1 to 120 characters, so that an empty or huge name is refused.
+7. As a member of the financial space, I want every member to see and change every category, so that the vocabulary is shared.
+8. As a member of the financial space, I want two categories to share an icon, so that the icon is not a secret code for the kind.
+9. As a member of the financial space, I want the icon drawn the same way in the category list, in the operation form, and on the operation row, next to the name, so that I recognize the category in each place.
+10. As a member of the financial space, I want an unknown stored icon to display as the default icon without rewriting the saved name, so that a future icon set does not destroy the value.
+11. As a member of the financial space, I want to withdraw a category that operations already use, so that we can retire a label without deleting those operations.
+12. As a member of the financial space, I want a withdrawn category to leave the active list and to be unavailable for a new operation, so that we stop using it.
+13. As a member of the financial space, I want an empty income or expense list to tell me to add one, so that a fresh space is understandable.
+14. As a member of the financial space, I want a failed load or save to be visible, and a conflicting edit to be rejected, so that two of us do not silently overwrite a rename.
 
-### Цвет
+## Implementation Decisions
 
-Цвет отличает категории в списке и рядом с операцией. На суммы, отчёты и допустимость операции не влияет. Смена цвета меняет вид прошлых операций: у транзакции хранится `categoryId`, не копия цвета.
+- Kind is `INCOME` or `EXPENSE`, set only on create. Update accepts name and icon, not kind.
+- Name is 1–120 characters after trim.
+- Categories are shared and have no owner. Any authenticated member can create, read, update, and withdraw any category.
+- Withdrawal is a soft delete (`deletedAt`) with `version`. Transactions keep `categoryId`. A withdrawn category leaves the active list and cannot be selected for a new operation. Transactions are not deleted with the category. Active category queries do not return withdrawn rows.
+- `icon` is required text: a Carbon icon export name such as `Wallet` or `ShoppingCart`, not a URL, an SVG, or an emoji. Length is 1–64 characters. Surrounding spaces are not trimmed; the name is compared as given.
+- On create, a missing icon is stored as `Wallet`. On update, the icon arrives with the name and `version`.
+- The server does not check the name against the icon catalog. The catalog lives on the web: the picker offers a fixed set, and the list draws from that same set. An unknown name is stored. The web draws `Wallet` in its place and does not replace the saved value.
+- An icon does not encode kind. Two categories of one kind may share an icon.
+- The icon is shown in the settings list, in the category picker on an operation, and on the operation row, next to the name.
+- Contract: `@balance/dto/categories`.
+- The web lists, creates, and edits categories on the settings screen, income and expense separately, with empty, loading, and error states. The create form includes kind. The edit form does not. Both include name and icon.
+- Update rejects a kind change. Soft delete does not count referencing transactions. Icon validation is length.
 
-- Колонка `color`, `text NOT NULL`. Закрытый набор ключей Carbon Tag, нижний регистр, без пробелов. Hex, `rgb` и CSS-переменные не принимаются: один ключ рисуется токеном активной темы (light / dark / system).
-- Набор — заливки Tag, которые остаются различимыми в light и dark. `high-contrast` и `outline` не входят: это не оттенок. Порядок в picker:
+## Testing Decisions
 
-```text
-blue, cyan, teal, green, gray, cool-gray, warm-gray, purple, magenta, red
-```
+Tests check kind immutability, name length, icon length, the default `Wallet`, and withdraw-with-history: the category leaves the active list, transactions keep `categoryId`, and a new operation cannot select it. A good test uses the API result and the error code `CATEGORY_VALIDATION_FAILED`, not the picker implementation. Prior art is the categories API tests.
 
-- Дефолт — `blue`.
+## Out of Scope
 
-- Создание: поле можно не передавать. Тогда сервер пишет `blue`. Переданный ключ вне набора — `400`, код `CATEGORY_VALIDATION_FAILED`. Пустая строка и `null` — тот же отказ.
-- Обновление: поле обязательно и из того же набора. Тот же код отказа.
-- Цвет не уникален и не выводится из типа. Доход не обязан быть зелёным, расход — красным.
-- Уже существующие строки: миграция добавляет колонку со значением `blue`. Отдельной раскраски посева нет.
-- Подпись цвета для человека берётся из i18n (`en` и `ru`) по ключу, не из базы.
-- Где виден: тот же ряд, что и иконка — список на `/settings`, выбор категории, строка операции. Образец цвета не заменяет имя и иконку. У образца есть доступное имя, совпадающее с подписью из i18n.
-- В форме создания и правки — выбор одного ключа из набора. На создании выбран `blue`, даже если клиент поле не пришлёт. На правке выбран сохранённый ключ. Неизвестный сохранённый ключ в форме показать нельзя: сервер такой ключ не пишет.
+- A snapshot of the icon copied onto the transaction row.
+- Reading the name or icon of a withdrawn category back through the active list or through the operation. The operation keeps `categoryId` only.
 
-## Контракты
-
-- `@balance/dto/categories`
-
-## Поведение на web
-
-- Список, создание и правка на странице настроек (`/settings`), отдельно для дохода и расхода. В форме создания есть тип; в форме правки типа нет. В обеих формах есть имя, выбор иконки и выбор цвета. Состояния empty/loading/error.
-
-## Поведение на server
-
-- CRUD + soft-delete; обязательна аутентификация; optimistic concurrency. Обновление отклоняет смену типа. Soft-delete не проверяет число ссылающихся транзакций. Проверка `icon` — длина. Проверка `color` — вхождение в набор. Оба отказа — `CATEGORY_VALIDATION_FAILED`.
-
-## Вне целей
-
-- Произвольный цвет вне таблицы ключей.
-- Снимок иконки или цвета на строке транзакции.
-- Цвет как признак типа или как фильтр списка.
-
-## Нужно сделать
-
-- Колонки `color` нет. В контракте, create/update и ответах категории цвета нет. Форма и списки цвет не показывают. Иконка уже сохраняется и рисуется.
-- Имя, иконка и цвет soft-deleted категории не читаются: выборки категорий отсекают `deleted_at`, в транзакции только `categoryId`.
-
-## Связанное
+## Links
 
 - [`transactions.md`](./transactions.md)
+- [`ERD.md`](./ERD.md)

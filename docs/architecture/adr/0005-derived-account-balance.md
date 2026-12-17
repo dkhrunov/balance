@@ -1,32 +1,19 @@
 # ADR-0005: Derived account balance
 
-- **Status:** Accepted
+- **Status:** Superseded by ADR-0015
 - **Date:** 2026-11-02
 
-## Контекст
+An account balance has to agree with its operations. A stored "current balance" as the source of truth drifts under concurrent edits, transfers, and soft delete.
 
-Баланс счёта должен быть согласован с ledger операций. Хранимый «текущий баланс» легко расходится при concurrent edits, transfer и soft-delete.
+The balance is derived from the opening balance plus the account's ledger. There is no separate current-balance column that the application treats as truth.
 
-## Решение
+## Considered Options
 
-Баланс **выводится** из `initialBalance` + ledger транзакций счёта (`AccountBalance.derive`). Не хранить отдельную колонку «current balance» как источник истины.
+- A stored balance column maintained by database triggers. Faster to read, and easier to drift away from the rules under concurrent updates.
+- An event-sourced projection. More machinery than this product needs.
 
-## Рассмотренные альтернативы
+## Consequences
 
-- **Stored balance column + triggers** — быстрее читать, но риск отхода от правил и сложнее concurrent updates.
-- **Event-sourced balance projection** — избыточно (см. `docs/requirements/principles.md`).
+The ledger stays authoritative, which makes audit and corrections simpler. Reading the balance on every request costs a computation that grows with the ledger.
 
-## Последствия
-
-### Плюсы
-
-- Ledger остаётся авторитетным; проще audit и исправления транзакций.
-- Один алгоритм в domain, переиспользуемый на сервере.
-
-### Минусы и компромиссы
-
-- Чтение баланса = compute (индексы / агрегаты при росте данных).
-
-### Дальнейшие шаги
-
-- При необходимости — materialized aggregate без смены семантики расчета баланса.
+ADR-0015 replaces this decision: the same formula is cached on the account and updated in the mutation's database transaction. The code still derives the balance; the cache is not built yet.
