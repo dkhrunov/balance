@@ -7,7 +7,7 @@ implementation: none
 
 # Import / Export
 
-## Назначение
+## Постановка задачи
 
 Обмен данными в JSON/CSV с валидацией.
 

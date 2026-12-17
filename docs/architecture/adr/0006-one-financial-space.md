@@ -2,9 +2,6 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-02
-- **Deciders:** project
-- **Related specs:** `docs/requirements/multi-user.md`, `docs/requirements/scope.md`
-- **Related code:** accounts / categories / transactions modules (нет Space / AccountMember)
 
 ## Контекст
 

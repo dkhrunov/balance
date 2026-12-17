@@ -8,7 +8,7 @@ verified_at: 2026-11-07
 
 # User preferences (backend)
 
-## Назначение
+## Постановка задачи
 
 Locale и тема пользователя хранятся на backend (PostgreSQL), а не только в хранилище браузера. Это колонки `users.locale` и `users.theme`, не отдельная таблица.
 

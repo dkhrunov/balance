@@ -2,9 +2,6 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-02
-- **Deciders:** project
-- **Related specs:** `docs/requirements/auth-security.md`
-- **Related code:** `apps/server/src/auth`, web auth session
 
 ## Контекст
 

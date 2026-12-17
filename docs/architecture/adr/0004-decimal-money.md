@@ -2,9 +2,6 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-02
-- **Deciders:** project
-- **Related specs:** `docs/requirements/money.md`, `docs/requirements/currency.md`
-- **Related code:** `libs/domain` (`Money`), `libs/dto`, Postgres `NUMERIC`
 
 ## Контекст
 

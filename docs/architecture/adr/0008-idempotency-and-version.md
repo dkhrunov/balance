@@ -2,9 +2,6 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-02
-- **Deciders:** project
-- **Related specs:** `docs/requirements/idempotency-concurrency.md`
-- **Related code:** mutation APIs (accounts, categories, transactions), dto requests
 
 ## Контекст
 

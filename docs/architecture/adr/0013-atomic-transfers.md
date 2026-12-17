@@ -2,9 +2,6 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-02
-- **Deciders:** project
-- **Related specs:** `docs/requirements/transactions.md`, `docs/requirements/ERD.md`
-- **Related code:** `apps/server` `createTransfer`, `TransferGroup`, две Transaction legs
 
 ## Контекст
 

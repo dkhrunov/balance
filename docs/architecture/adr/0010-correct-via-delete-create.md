@@ -2,9 +2,6 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-02
-- **Deciders:** project
-- **Related specs:** `docs/requirements/transactions.md`
-- **Related code:** transactions UI/API (edit path), soft-delete + create flows
 
 ## Контекст
 

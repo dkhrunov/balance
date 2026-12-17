@@ -2,9 +2,6 @@
 
 - **Status:** Proposed
 - **Date:** 2026-11-23
-- **Deciders:** project
-- **Related specs:** `docs/requirements/account-balance.md`, `docs/requirements/analytics.md`
-- **Related code:** `apps/server` accounts/transactions, `libs/domain` (`AccountBalance`)
 
 ## Контекст
 

@@ -7,6 +7,8 @@ license: Apache-2.0
 author: Carbon Design System
 tags: carbon, ibm, design-system, react, web-components, charts, ai-chat, labs
 allowed-tools: code_search docs_search get_charts labs_search
+paths:
+  - "apps/web/**"
 ---
 
 ## Mission

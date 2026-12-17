@@ -8,7 +8,7 @@ verified_at: 2026-12-14
 
 # Transactions
 
-## Назначение
+## Постановка задачи
 
 Ядро операций: доход (Income), расход (Expense), перевод (Transfer) — с attribution и decimal-safe Money.
 

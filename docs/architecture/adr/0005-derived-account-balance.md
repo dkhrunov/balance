@@ -2,9 +2,6 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-02
-- **Deciders:** project
-- **Related specs:** `docs/requirements/accounts.md`
-- **Related code:** `libs/domain` (`AccountBalance.derive`), `apps/server` transactions/accounts
 
 ## Контекст
 

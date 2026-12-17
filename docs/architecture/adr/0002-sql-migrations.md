@@ -2,9 +2,6 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-07
-- **Deciders:** project
-- **Related specs:** `docs/requirements/ERD.md`
-- **Related code:** `apps/server/scripts/migrate.mjs`, `apps/server/migrations/`
 
 ## Контекст
 

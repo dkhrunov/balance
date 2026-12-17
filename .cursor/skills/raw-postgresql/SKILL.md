@@ -4,6 +4,8 @@ description: >-
   Write and design PostgreSQL queries with raw `pg` and `@ts-safeql/sql-tag`
   (no ORM). Use when writing, reviewing, or designing SQL queries, repositories,
   migrations, schema changes, or any TypeScript database access against Postgres.
+paths:
+  - "apps/server/**"
 ---
 
 # PostgreSQL Data Access
@@ -17,6 +19,7 @@ General approach for SQL against PostgreSQL from TypeScript: raw `pg` + SafeQL-t
 - Do not interpolate user input into SQL strings; the tag generates `$1`, `$2`, … placeholders. Never use string-concatenated or untyped SQL in application code when a parameterized `sql`-tag query is appropriate.
 - `@ts-safeql/eslint-plugin` validates tagged SQL against the live Postgres schema during lint — keep Postgres up when linting code that uses SafeQL.
 - Schema changes belong in versioned SQL migration files only; never alter production schema by hand or from application boot code. Apply migrations through the project’s migrate command.
+- In this repo: queries live in `apps/server/src`, migrations in `apps/server/migrations/`. Apply them with `npm run db:migrate`. SafeQL runs on `nx lint server`, and Postgres must be up for that lint. Do not edit an applied migration.
 - **Exceptions:** one-off CLI scripts and migration SQL files may use plain `$1` + values or raw SQL without the `sql`-tag; they are typically not covered by SafeQL lint.
 
 ## Query style

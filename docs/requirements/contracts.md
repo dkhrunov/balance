@@ -8,7 +8,7 @@ verified_at: 2026-11-07
 
 # Contracts (`libs/dto`)
 
-## Назначение
+## Постановка задачи
 
 Единый TypeScript wire-контракт FE↔BE; порядок поставки dto → backend → frontend.
 

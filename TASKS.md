@@ -1,13 +1,7 @@
 # Tasks
 
 <!-- Очередь реализации Balance. Рядом: [`AGENTS.md`](./AGENTS.md) (как работать) и [`docs/requirements/README.md`](./docs/requirements/README.md) (спеки).
-     Формат: https://github.com/tasksmd/tasks.md
-     policy: Одна незаблокированная задача за раз; claim — суффикс (@agent-id) на строке задачи.
-     policy: Перед кодом прочитать [`AGENTS.md`](./AGENTS.md) и спеки, названные в Details.
-     policy: Фича за фичей: контракты и backend этой фичи, затем её frontend, затем следующая. Не копить весь backend до любого frontend. UI фичи не начинать, пока нет её контракта и API. Любое изменение схемы — миграцией.
-     policy: Отмечать `- [x]` только когда Acceptance выполнен. После merge закрытые задачи лучше удалять.
-     policy: Делать сверху вниз. Первая незакрытая задача без невыполненного Blocked by. Не перескакивать.
-     policy: Подсекция — одна фича: BE (контракты + API), затем FE, затем следующая подсекция. -->
+     Формат пункта: `.cursor/skills/to-tickets/SKILL.md`. Разметка списка: https://github.com/tasksmd/tasks.md -->
 
 ## Foundation
 

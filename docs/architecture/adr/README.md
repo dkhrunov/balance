@@ -2,28 +2,7 @@
 
 Краткие записи **почему** выбраны архитектурные решения. Поведение и инварианты живут в [`docs/requirements/`](../../requirements/); очередь работ — в [`TASKS.md`](../../../TASKS.md); как работать — в [`AGENTS.md`](../../../AGENTS.md).
 
-## Когда писать ADR
-
-**Нужен**, если:
-
-- есть ≥2 разумные альтернативы с долгосрочными последствиями;
-- меняется Accepted-решение → новый файл со статусом Superseded у старого.
-
-**Не нужен** для:
-
-- выбора конкретного Carbon-виджета;
-- локального рефакторинга внутри уже принятого подхода.
-
-Цикл SDD — [`.cursor/skills/spec-driven/SKILL.md`](../../../.cursor/skills/spec-driven/SKILL.md).
-
-## Как добавить
-
-1. Скопировать [`_template.md`](./_template.md).
-2. Имя файла: `NNNN-kebab-title.md` (следующий свободный номер, без дыр).
-3. Status по умолчанию: `Accepted`, если решение уже в коде/спеке; иначе `Proposed`.
-4. Ссылаться на related specs / code; не дублировать длинные правила из спек.
-
-Язык: смысл на русском; устоявшиеся термины (DTO, soft-delete, operationId, NUMERIC, Carbon, Money) — на английском.
+Новый ADR пишет `domain-modeling` по [ADR-FORMAT.md](../../../.cursor/skills/domain-modeling/ADR-FORMAT.md).
 
 ## Индекс
 

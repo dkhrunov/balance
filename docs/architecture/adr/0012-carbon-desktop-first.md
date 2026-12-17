@@ -2,9 +2,6 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-02
-- **Deciders:** project
-- **Related specs:** `docs/requirements/principles.md`, `docs/requirements/i18n.md`, `docs/requirements/theme.md`
-- **Related code:** `apps/web` (`@carbon/react`, SCSS modules)
 
 ## Контекст
 

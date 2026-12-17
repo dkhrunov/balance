@@ -5,6 +5,8 @@ license: MIT
 metadata:
   author: vercel
   version: "1.0.0"
+paths:
+  - "apps/web/**"
 ---
 
 # Vercel React Best Practices

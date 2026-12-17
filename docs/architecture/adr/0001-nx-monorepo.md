@@ -2,9 +2,6 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-02
-- **Deciders:** project
-- **Related specs:** — (структура монорепо описана только здесь и в корневом `README.md`; стек — `AGENTS.md` Target Stack)
-- **Related code:** `nx.json`, `apps/web`, `apps/server`, `libs/dto`, `libs/domain`
 
 ## Контекст
 

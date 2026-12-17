@@ -7,7 +7,7 @@ implementation: none
 
 # Mobile / tablet layout
 
-## Назначение
+## Постановка задачи
 
 Решение после usable desktop MVP: нужен ли полноценный узкий (mobile/tablet) layout.
 

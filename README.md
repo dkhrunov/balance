@@ -5,6 +5,23 @@ Requirements: [`docs/requirements/README.md`](./docs/requirements/README.md).
 Agent rules: [`AGENTS.md`](./AGENTS.md).
 Task queue: [`TASKS.md`](./TASKS.md).
 
+## AI development
+
+```mermaid
+flowchart LR
+    describe["Describe the feature"] --> grilling[grilling]
+    grilling --> toSpec["/to-spec"]
+    toSpec --> requirements["docs/requirements"]
+    requirements --> toTickets["/to-tickets"]
+    toTickets --> tasks["TASKS.md"]
+    tasks --> implement["/implement-spec"]
+    implement --> review["/code-review"]
+```
+
+Describe the feature and let the grilling finish, then `/to-spec`, `/to-tickets`, `/implement-spec` in this chat or a new one, then `/code-review`.
+
+Answer whether to fix findings, mark the task done, commit, and open a PR.
+
 ## Prerequisites
 
 - **Node.js 22+** (see [`.nvmrc`](./.nvmrc)): `nvm use`
@@ -28,14 +45,14 @@ libs/
 
 Import shared code via `@balance/dto`, `@balance/domain`. App env/secrets stay in each app — no shared `libs/config`.
 
-## Local PostgreSQL
+## Start local PostgreSQL
 
 ```bash
 # Optional: override compose defaults
 cp .env.example .env
 
 # Start Postgres (port 5432 by default)
-docker compose up -d
+docker compose up -d   # or: npm run db:up
 
 # Wait until healthy, then:
 docker compose ps
@@ -88,9 +105,15 @@ npx nx build web
 npx nx build server
 npx nx run-many -t build --projects=web,server
 npx nx run-many -t lint,typecheck
+
+# One project: web | server | dto | domain
+npx nx lint <project>
+npx nx typecheck <project>
+npx nx test <project>    # Vitest on web, Jest on server
+npx nx e2e <project>     # Playwright, when an e2e project exists
 ```
 
-## Self-hosted (server requirements)
+## (DRAFT) Self-hosted
 
 Draft sizing for a single-node Docker Compose deploy (server + PostgreSQL + static web). Numbers will change when Redis, queues, replicas, or heavier sync load are added — treat this as a starting point, not a guarantee.
 
@@ -103,7 +126,7 @@ Draft sizing for a single-node Docker Compose deploy (server + PostgreSQL + stat
 | **Software** | Docker Engine + Docker Compose                          | same                                            |
 | **Network**  | HTTPS reverse proxy (e.g. Caddy / nginx) + outbound DNS | same; stable public IP or DNS                   |
 
-**Notes**
+### Notes
 
 - Minimum is aimed at a small personal / household income–expense tracker with a few concurrent users. Expect tight headroom when Postgres and the server share one VM.
 - Recommended leaves room for OS, Docker, Postgres shared buffers, and occasional migrations / backups without swapping.

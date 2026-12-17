@@ -8,7 +8,7 @@ verified_at: 2026-11-07
 
 # Idempotency и concurrency
 
-## Назначение
+## Постановка задачи
 
 Безопасные retries и запрет silent overwrite при concurrent multi-user edits.
 
