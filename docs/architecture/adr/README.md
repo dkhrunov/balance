@@ -2,7 +2,7 @@
 
 Short records of **why** an architectural decision was made.
 
-A new ADR is written by `domain-modeling` from [ADR-FORMAT.md](../../../.cursor/skills/domain-modeling/ADR-FORMAT.md). Alternatives and consequences only when the choice is unclear without them.
+A new ADR is written by `domain-modeling` from [ADR-FORMAT.md](../../../.agents/skills/domain-modeling/ADR-FORMAT.md). Alternatives and consequences only when the choice is unclear without them.
 
 ## Index
 

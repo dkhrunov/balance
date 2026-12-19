@@ -1,7 +1,7 @@
 # Tasks
 
 <!-- Очередь реализации Balance. Рядом: [`AGENTS.md`](./AGENTS.md) (как работать) и [`docs/requirements/README.md`](./docs/requirements/README.md) (спеки).
-     Формат пункта: `.cursor/skills/to-tickets/SKILL.md`. Разметка списка: https://github.com/tasksmd/tasks.md -->
+     Формат пункта: `.agents/skills/to-tickets/SKILL.md`. Разметка списка: https://github.com/tasksmd/tasks.md -->
 
 ## Foundation
 

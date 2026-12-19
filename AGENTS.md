@@ -16,11 +16,11 @@ Senior/Staff engineer: architecture integrity, FE↔BE type-safety, concurrent m
 
 ## Skills (read before coding)
 
-- `apps/server/**`, Nest modules, use cases, ports, repositories, migrations touching feature modules: read `[.cursor/skills/hexagonal-architecture/SKILL.md](./.cursor/skills/hexagonal-architecture/SKILL.md)`
-- `apps/server/**`, SQL queries, repositories, migrations / schema design: read `[.cursor/skills/raw-postgresql/SKILL.md](./.cursor/skills/raw-postgresql/SKILL.md)`
-- `apps/web/**`, React UI structure, FSD layers/slices, placement of auth/layout/pages: read `[.cursor/skills/feature-sliced-design/SKILL.md](./.cursor/skills/feature-sliced-design/SKILL.md)`
-- `apps/web/**`, React performance (waterfalls, bundle, re-renders, data fetching): read `[.cursor/skills/vercel-react-best-practices/SKILL.md](./.cursor/skills/vercel-react-best-practices/SKILL.md)`
-- `apps/web/**`, Carbon / IBM Products UI (components, tokens, charts): read `[.cursor/skills/carbon-builder/SKILL.md](./.cursor/skills/carbon-builder/SKILL.md)` and verify against Carbon MCP / docs before inventing custom UI
+- `apps/server/**`, Nest modules, use cases, ports, repositories, migrations touching feature modules: read `[.agents/skills/hexagonal-architecture/SKILL.md](./.agents/skills/hexagonal-architecture/SKILL.md)`
+- `apps/server/**`, SQL queries, repositories, migrations / schema design: read `[.agents/skills/raw-postgresql/SKILL.md](./.agents/skills/raw-postgresql/SKILL.md)`
+- `apps/web/**`, React UI structure, FSD layers/slices, placement of auth/layout/pages: read `[.agents/skills/feature-sliced-design/SKILL.md](./.agents/skills/feature-sliced-design/SKILL.md)`
+- `apps/web/**`, React performance (waterfalls, bundle, re-renders, data fetching): read `[.agents/skills/vercel-react-best-practices/SKILL.md](./.agents/skills/vercel-react-best-practices/SKILL.md)`
+- `apps/web/**`, Carbon / IBM Products UI (components, tokens, charts): read `[.agents/skills/carbon-builder/SKILL.md](./.agents/skills/carbon-builder/SKILL.md)` and verify against Carbon MCP / docs before inventing custom UI
 
 ## Working with Tasks
 

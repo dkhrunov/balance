@@ -2,7 +2,7 @@
 
 Balance requirements.
 
-A new spec is written by `to-spec` from [SPEC-FORMAT.md](../../.cursor/skills/to-spec/SPEC-FORMAT.md): problem, solution, user stories, implementation and testing decisions.
+A new spec is written by `to-spec` from [SPEC-FORMAT.md](../../.agents/skills/to-spec/SPEC-FORMAT.md): problem, solution, user stories, implementation and testing decisions.
 
 Living-spec rules are in [`AGENTS.md`](../../AGENTS.md).
 
