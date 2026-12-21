@@ -42,6 +42,25 @@ Describe the feature, then `/analyst`, `/architect`, `/implement`, `/review`. If
 
 Answer whether to mark the task done, commit, and open a PR.
 
+### Curosr (Grok Build) multi-agent factory
+
+Cursor factory: [`.cursor/FACTORY.md`](./.cursor/FACTORY.md). Subagents live in [`.cursor/agents/`](./.cursor/agents/). Stages run one after another. Analyst and architect stop for questions.
+
+```mermaid
+flowchart LR
+    describeGb["Describe the feature"] --> analystGb["/analyst"]
+    analystGb --> architectGb["/architect"]
+    architectGb --> requirementsGb["docs/requirements"]
+    architectGb --> tasksGb["TASKS.md"]
+    tasksGb --> developerGb["/developer"]
+    developerGb --> reviewerGb["/reviewer"]
+    reviewerGb --> developerGb
+```
+
+Describe the feature, then `/analyst`, `/architect`, `/developer`, `/reviewer`. If review requests changes, `/developer` and `/reviewer` again.
+
+`/reviewer` is the project subagent. The built-in `/review` skill is separate.
+
 ## Prerequisites
 
 - **Node.js 22+** (see [`.nvmrc`](./.nvmrc)): `nvm use`
