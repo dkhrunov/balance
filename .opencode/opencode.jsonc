@@ -1,0 +1,93 @@
+{
+    "$schema": "https://opencode.ai/config.json",
+
+    // Sequential factory: one primary agent at a time, one LM Studio model at a time.
+    // Slash commands switch both agent and model. Subagents stay denied because
+    // OpenCode always runs them in the background, which would JIT-thrash models
+    // and break analyst questions.
+    "model": "lmstudio/google/gemma-4-31b-qat",
+    "default_agent": "orchestrator",
+
+    "compaction": {
+        "auto": true,
+        "keep": {
+            "tokens": 15000
+        },
+        "buffer": "10%"
+    },
+
+    "providers": {
+        "lmstudio": {
+            "settings": {
+                "baseURL": "http://127.0.0.1:1234/v1"
+            }
+        }
+    },
+
+    "mcp": {
+        "timeout": {
+            "startup": 45000,
+            "catalog": 30000,
+            "execution": 120000
+        },
+        "servers": {
+            "carbon-mcp": {
+                "type": "remote",
+                "url": "https://mcp.carbondesignsystem.com/mcp"
+            }
+        }
+    },
+
+    "instructions": [
+        ".opencode/FACTORY.md"
+    ],
+
+    "permissions": [
+        {
+            "action": "subagent",
+            "resource": "*",
+            "effect": "deny"
+        },
+        {
+            "action": "browser",
+            "resource": "*",
+            "effect": "deny"
+        },
+        {
+            "action": "browser_*",
+            "resource": "*",
+            "effect": "deny"
+        },
+        {
+            "action": "browser_tabs_list",
+            "resource": "*",
+            "effect": "deny"
+        },
+        {
+            "action": "shell",
+            "resource": "git push *",
+            "effect": "deny"
+        },
+        {
+            "action": "shell",
+            "resource": "git reset --hard *",
+            "effect": "deny"
+        },
+        {
+            "action": "shell",
+            "resource": "git clean -fd*",
+            "effect": "deny"
+        }
+    ],
+
+    "agents": {
+        "build": { "disabled": true },
+        "plan": { "disabled": true },
+        "general": { "disabled": true },
+        "explore": { "disabled": true }
+    },
+
+    "experimental": {
+        "subagent_depth": 1
+    }
+}

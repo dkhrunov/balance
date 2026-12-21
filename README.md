@@ -22,6 +22,26 @@ Describe the feature and let the grilling finish, then `/to-spec`, `/to-tickets`
 
 Answer whether to fix findings, mark the task done, commit, and open a PR.
 
+### OpenCode multi-agent factory
+
+OpenCode factory: [`.opencode/FACTORY.md`](./.opencode/FACTORY.md). Stages run one after another so LM Studio keeps a single JIT model loaded.
+
+```mermaid
+flowchart LR
+    describeOc["Describe the feature"] --> analyst["/analyst"]
+    analyst --> architect["/architect"]
+    architect --> requirementsOc["docs/requirements"]
+    architect --> tasksOc["TASKS.md"]
+    tasksOc --> implementOc["/implement"]
+    implementOc --> reviewOc["/review"]
+    reviewOc --> fix["/fix"]
+    fix --> reviewOc
+```
+
+Describe the feature, then `/analyst`, `/architect`, `/implement`, `/review`. If review requests changes, `/fix` and `/review` again.
+
+Answer whether to mark the task done, commit, and open a PR.
+
 ## Prerequisites
 
 - **Node.js 22+** (see [`.nvmrc`](./.nvmrc)): `nvm use`
