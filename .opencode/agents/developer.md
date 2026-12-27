@@ -1,7 +1,7 @@
 ---
 description: Implements the approved spec with TDD and project conventions. Uses Carbon MCP for UI. Fixes review findings on /fix.
 mode: primary
-model: lmstudio/qwen/qwen3.8-27b
+model: openai/gpt-6.2-sol#medium
 color: "#198038"
 permissions:
   - action: subagent

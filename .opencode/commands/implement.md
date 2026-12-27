@@ -1,7 +1,6 @@
 ---
 description: Implement the approved spec and tickets
 agent: developer
-model: lmstudio/qwen/qwen3.8-27b
 subagent: false
 ---
 

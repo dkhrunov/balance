@@ -1,14 +1,14 @@
-# Balance factory (OpenCode + LM Studio)
+# Balance factory
 
 Sequential pipeline. One stage, one model, one session. Do not launch subagents.
 
 ```text
 Describe the task
-  -> /analyst     Gemma 4 31B QAT     questions allowed
-  -> /architect    Gemma 4 31B QAT     spec + tickets, questions allowed
-  -> /implement    Qwen 3.8 27B        code, Carbon MCP
-  -> /review       Qwen 3.8 27B        read-only
-  -> /fix          Qwen 3.8 27B        only if REVIEW_STATUS: CHANGES_REQUESTED
+  -> /analyst     clarify requirements
+  -> /architect   write the spec and tickets
+  -> /implement   implement against the spec
+  -> /review      review without editing
+  -> /fix         only if REVIEW_STATUS: CHANGES_REQUESTED
   -> /review       again until PASS
 ```
 
@@ -34,31 +34,7 @@ Factory overrides for skills that ask for parallel or background subagents:
 ## Stage gates
 
 - No spec: do not code. Run `/analyst`, then `/architect`.
+- `/analyst` summarizes confirmed requirements in the current session. Run `/architect` in that session, or pass the summary as an argument in a new session.
 - Reviewer never edits. Findings go back to `/fix`.
 - Developer may use Carbon MCP and the `carbon-builder` skill before writing Carbon UI.
-- Keep Code Mode enabled. If `execute` is denied, OpenCode Desktop sends raw browser tools to LM Studio. `browser_tabs_list` has no `parameters.properties`, and LM Studio rejects the whole request.
-
-## LM Studio
-
-Developer → Server Settings:
-
-- Just-in-Time Model Loading: ON
-- Only Keep Last JIT Loaded Model: ON
-- Auto unload unused JIT loaded models, Max idle TTL: 10–15 min
-
-Do not preload models with `lms load` for this factory. Manual loads bypass JIT eviction.
-
-Start the local server on `http://127.0.0.1:1234` before opening OpenCode.
-
-Expected model IDs after download:
-
-- `lmstudio/google/gemma-4-31b-qat`
-- `lmstudio/qwen/qwen3.8-27b`
-
-If `/models` shows a different ID, update the matching agent and command `model` fields.
-
-## Carbon MCP
-
-Server: `https://mcp.carbondesignsystem.com/mcp`
-
-On first use, run `/mcps`, select `carbon-mcp`, and sign in with IBMid. Do not paste tokens into the repo.
+- Keep Code Mode enabled for MCP tools.

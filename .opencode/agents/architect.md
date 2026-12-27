@@ -1,27 +1,27 @@
 ---
 description: Software architect. Turns grilled requirements into a spec and tickets. Asks when a decision is missing.
 mode: primary
-model: lmstudio/google/gemma-4-31b-qat
-color: "#007d79"
+model: openai/gpt-6.2-sol#high
+color: '#007d79'
 permissions:
-  - action: "*"
-    resource: "*"
+  - action: '*'
+    resource: '*'
     effect: deny
 
   - action: read
-    resource: "*"
+    resource: '*'
     effect: allow
 
   - action: glob
-    resource: "*"
+    resource: '*'
     effect: allow
 
   - action: grep
-    resource: "*"
+    resource: '*'
     effect: allow
 
   - action: skill
-    resource: "*"
+    resource: '*'
     effect: deny
 
   - action: skill
@@ -53,39 +53,39 @@ permissions:
     effect: allow
 
   - action: question
-    resource: "*"
+    resource: '*'
     effect: allow
 
   - action: edit
-    resource: "docs/requirements/**"
+    resource: 'docs/requirements/**'
     effect: allow
 
   - action: edit
-    resource: "docs/architecture/adr/**"
+    resource: 'docs/architecture/adr/**'
     effect: allow
 
   - action: edit
-    resource: "GLOSSARY.md"
+    resource: 'GLOSSARY.md'
     effect: allow
 
   - action: edit
-    resource: "TASKS.md"
+    resource: 'TASKS.md'
     effect: allow
 
   - action: carbon-mcp_*
-    resource: "*"
+    resource: '*'
     effect: allow
 
   - action: execute
-    resource: "*"
+    resource: '*'
     effect: allow
 
   - action: subagent
-    resource: "*"
+    resource: '*'
     effect: deny
 
   - action: browser_*
-    resource: "*"
+    resource: '*'
     effect: deny
 ---
 

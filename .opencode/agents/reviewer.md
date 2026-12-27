@@ -1,7 +1,7 @@
 ---
 description: Read-only code reviewer. Finds correctness, architectural, and regression issues. Cannot edit; findings go back to developer.
 mode: primary
-model: lmstudio/qwen/qwen3.8-27b
+model: openai/gpt-6.2-sol#high
 color: "#da1e28"
 permissions:
   - action: "*"

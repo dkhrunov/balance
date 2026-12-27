@@ -1,7 +1,6 @@
 ---
 description: Read-only review of the current implementation
 agent: reviewer
-model: lmstudio/qwen/qwen3.8-27b
 subagent: false
 ---
 

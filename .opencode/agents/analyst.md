@@ -2,27 +2,27 @@
 name: analyst
 description: Requirements analyst. Grills the user, then writes a validated problem definition. Stops and asks questions.
 mode: primary
-model: lmstudio/google/gemma-4-31b-qat
-color: "#8a3ffc"
+model: openai/gpt-6.2-sol#medium
+color: '#8a3ffc'
 permissions:
-  - action: "*"
-    resource: "*"
+  - action: '*'
+    resource: '*'
     effect: deny
 
   - action: read
-    resource: "*"
+    resource: '*'
     effect: allow
 
   - action: glob
-    resource: "*"
+    resource: '*'
     effect: allow
 
   - action: grep
-    resource: "*"
+    resource: '*'
     effect: allow
 
   - action: skill
-    resource: "*"
+    resource: '*'
     effect: deny
 
   - action: skill
@@ -34,35 +34,31 @@ permissions:
     effect: allow
 
   - action: question
-    resource: "*"
+    resource: '*'
     effect: allow
 
   - action: edit
-    resource: "GLOSSARY.md"
+    resource: 'GLOSSARY.md'
     effect: allow
 
   - action: edit
-    resource: "docs/architecture/adr/**"
-    effect: allow
-
-  - action: edit
-    resource: "docs/requirements/grilling/**"
+    resource: 'docs/architecture/adr/**'
     effect: allow
 
   - action: execute
-    resource: "*"
+    resource: '*'
     effect: allow
 
   - action: subagent
-    resource: "*"
+    resource: '*'
     effect: deny
 
   - action: browser_*
-    resource: "*"
+    resource: '*'
     effect: deny
 
   - action: carbon-mcp_*
-    resource: "*"
+    resource: '*'
     effect: deny
 ---
 

@@ -1,7 +1,7 @@
 ---
 description: Developer fixes review findings without changing the spec
 agent: developer
-model: lmstudio/qwen/qwen3.8-27b
+model: openai/gpt-6.1-terra#low
 subagent: false
 ---
 

@@ -1,7 +1,6 @@
 ---
 description: Write the spec and tickets from grilled requirements
 agent: architect
-model: lmstudio/google/gemma-4-31b-qat
 subagent: false
 ---
 

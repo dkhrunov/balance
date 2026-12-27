@@ -1,19 +1,13 @@
 {
     "$schema": "https://opencode.ai/config.json",
 
-    // Sequential factory: one primary agent at a time, one LM Studio model at a time.
-    // Slash commands switch both agent and model. Subagents stay denied because
-    // OpenCode always runs them in the background, which would JIT-thrash models
-    // and break analyst questions.
-    "model": "lmstudio/google/gemma-4-31b-qat",
+    // The factory runs one primary agent at a time. Stage commands select
+    // the agent and its model in the current session.
+    "model": "openai/gpt-6-luna#low",
     "default_agent": "orchestrator",
 
     "compaction": {
-        "auto": true,
-        "keep": {
-            "tokens": 15000
-        },
-        "buffer": "10%"
+        "auto": true    
     },
 
     "providers": {
@@ -34,13 +28,18 @@
             "carbon-mcp": {
                 "type": "remote",
                 "url": "https://mcp.carbondesignsystem.com/mcp"
+            },
+            "playwright": {
+              "type": "local",
+              "command": [
+                "npx",
+                "@playwright/mcp@latest"
+              ]
             }
         }
     },
 
-    "instructions": [
-        ".opencode/FACTORY.md"
-    ],
+    "instructions": [".opencode/FACTORY.md"],
 
     "permissions": [
         {
@@ -79,15 +78,8 @@
             "effect": "deny"
         }
     ],
-
-    "agents": {
-        "build": { "disabled": true },
-        "plan": { "disabled": true },
-        "general": { "disabled": true },
-        "explore": { "disabled": true }
-    },
-
     "experimental": {
         "subagent_depth": 1
-    }
+    },
+    "plugins": ["github:nrwl/nx-ai-agents-config#main::path:plugins/nx"]
 }

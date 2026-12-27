@@ -1,7 +1,7 @@
 ---
 description: Factory dispatcher. Routes the sequential pipeline and never implements, reviews, or launches subagents.
 mode: primary
-model: lmstudio/google/gemma-4-31b-qat
+model: openai/gpt-6-luna#low
 color: "#0f62fe"
 permissions:
   - action: "*"
@@ -50,10 +50,10 @@ Read `.opencode/FACTORY.md` when you need the pipeline rules.
 Pipeline:
 
 1. User describes a task.
-2. `/analyst` — Gemma. Stop and ask questions until the problem is settled.
-3. `/architect` — Gemma. Spec and tickets. Ask when a decision is missing.
-4. `/implement` — Qwen. Code against the approved spec.
-5. `/review` — Qwen. Read-only review.
+2. `/analyst` — Stop and ask questions until the problem is settled.
+3. `/architect` — Write the spec and tickets. Ask when a decision is missing.
+4. `/implement` — Code against the approved spec.
+5. `/review` — Perform a read-only review.
 6. `/fix` then `/review` until `REVIEW_STATUS: PASS`.
 
 Rules:

@@ -1,7 +1,6 @@
 ---
 description: Analyst grills the task until requirements are settled
 agent: analyst
-model: lmstudio/google/gemma-4-31b-qat
 subagent: false
 ---
 
