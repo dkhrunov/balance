@@ -28,10 +28,10 @@
         "@nestjs/testing": "^11.0.0",
         "@nx/eslint": "23.1.1",
         "@nx/eslint-plugin": "23.1.1",
-        "@nx/js": "^23.1.1",
-        "@nx/nest": "^23.1.1",
+        "@nx/js": "23.1.1",
+        "@nx/nest": "23.1.1",
         "@nx/node": "23.1.1",
-        "@nx/react": "^23.1.1",
+        "@nx/react": "23.1.1",
         "@nx/vite": "23.1.1",
         "@nx/web": "23.1.1",
         "@nx/webpack": "23.1.1",
@@ -78,7 +78,7 @@
         "webpack-dev-server": "^5.2.1"
     },
     "dependencies": {
-        "@carbon/react": "^1.114.0",
+        "@carbon/react": "^1.123.0",
         "@nestjs/common": "^11.0.0",
         "@nestjs/config": "^4.0.4",
         "@nestjs/core": "^11.0.0",
