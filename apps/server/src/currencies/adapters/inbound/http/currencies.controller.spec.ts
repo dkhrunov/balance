@@ -81,7 +81,7 @@ describe('CurrenciesController', () => {
         await app.close();
     });
 
-    it('rejects unauthenticated reads and has no write route', async () => {
+    it('rejects unauthenticated reads', async () => {
         await request(app.getHttpServer())
             .get('/api/currencies')
             .expect(401)
@@ -90,7 +90,9 @@ describe('CurrenciesController', () => {
             });
 
         await request(app.getHttpServer()).get('/api/currencies/version').expect(401);
+    });
 
+    it('has no currency write route', async () => {
         await request(app.getHttpServer()).post('/api/currencies').set('Origin', origin).send({}).expect(404);
     });
 

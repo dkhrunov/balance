@@ -69,42 +69,59 @@ describe('AuthController', () => {
             });
     });
 
-    it('logs in, refreshes, and revokes the session on logout', async () => {
-        const login = await request(app.getHttpServer())
-            .post('/api/auth/login')
-            .set('Origin', origin)
-            .send({ email: testEmail, password: testPassword })
-            .expect(201)
-            .expect(({ body }) => {
-                expect(body.user.email).toBe(testEmail);
-                expect(body.user.passwordHash).toBeUndefined();
-            });
+    describe('an authenticated session', () => {
+        let loginCookies: string;
 
-        const loginCookies = toCookieHeader(login.headers['set-cookie']);
+        beforeEach(async () => {
+            const login = await request(app.getHttpServer())
+                .post('/api/auth/login')
+                .set('Origin', origin)
+                .send({ email: testEmail, password: testPassword })
+                .expect(201)
+                .expect(({ body }) => {
+                    expect(body.user.email).toBe(testEmail);
+                    expect(body.user.passwordHash).toBeUndefined();
+                });
 
-        await request(app.getHttpServer())
-            .get('/api/auth/me')
-            .set('Cookie', loginCookies)
-            .expect(200)
-            .expect(({ body }) => {
-                expect(body.user.email).toBe(testEmail);
-            });
+            loginCookies = toCookieHeader(login.headers['set-cookie']);
+        });
 
-        const refreshed = await request(app.getHttpServer())
-            .post('/api/auth/refresh')
-            .set('Origin', origin)
-            .set('Cookie', loginCookies)
-            .expect(204);
+        it('returns the authenticated user without exposing the password hash', async () => {
+            await request(app.getHttpServer())
+                .get('/api/auth/me')
+                .set('Cookie', loginCookies)
+                .expect(200)
+                .expect(({ body }) => {
+                    expect(body.user.email).toBe(testEmail);
+                });
+        });
 
-        const refreshedCookies = toCookieHeader(refreshed.headers['set-cookie']);
+        it('refreshes the session', async () => {
+            const refreshed = await request(app.getHttpServer())
+                .post('/api/auth/refresh')
+                .set('Origin', origin)
+                .set('Cookie', loginCookies)
+                .expect(204);
 
-        await request(app.getHttpServer())
-            .post('/api/auth/logout')
-            .set('Origin', origin)
-            .set('Cookie', refreshedCookies)
-            .expect(204);
+            const refreshedCookies = toCookieHeader(refreshed.headers['set-cookie']);
+            await request(app.getHttpServer()).get('/api/auth/me').set('Cookie', refreshedCookies).expect(200);
+        });
 
-        await request(app.getHttpServer()).get('/api/auth/me').set('Cookie', refreshedCookies).expect(401);
+        it('revokes the refreshed session on logout', async () => {
+            const refreshed = await request(app.getHttpServer())
+                .post('/api/auth/refresh')
+                .set('Origin', origin)
+                .set('Cookie', loginCookies)
+                .expect(204);
+            const refreshedCookies = toCookieHeader(refreshed.headers['set-cookie']);
+            await request(app.getHttpServer())
+                .post('/api/auth/logout')
+                .set('Origin', origin)
+                .set('Cookie', refreshedCookies)
+                .expect(204);
+
+            await request(app.getHttpServer()).get('/api/auth/me').set('Cookie', refreshedCookies).expect(401);
+        });
     });
 
     it('returns a structured error for invalid credentials', async () => {

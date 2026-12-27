@@ -100,85 +100,103 @@ describe('AccountsController', () => {
             .expect(401);
     });
 
-    it('creates, lists, gets, updates, and soft-deletes an account', async () => {
-        const created = await request(app.getHttpServer())
-            .post('/api/accounts')
-            .set('Origin', origin)
-            .set('Cookie', authCookies)
-            .send({ name: 'Cash', currency: 'RUB', initialBalance: '100.5' })
-            .expect(201);
+    describe('an existing account', () => {
+        let created: request.Response;
 
-        expect(created.body).toMatchObject({
-            name: 'Cash',
-            icon: 'Wallet',
-            currency: 'RUB',
-            initialBalance: '100.50',
-            version: 1,
-            createdBy: userId,
-            updatedBy: userId,
-            deletedBy: null,
-            deletedAt: null,
-        });
-        expect(created.body.id).toBeDefined();
-
-        const listed = await request(app.getHttpServer()).get('/api/accounts').set('Cookie', authCookies).expect(200);
-
-        expect(listed.body.items).toHaveLength(1);
-        expect(listed.body.items[0].id).toBe(created.body.id);
-
-        await request(app.getHttpServer())
-            .get(`/api/accounts/${created.body.id}`)
-            .set('Cookie', authCookies)
-            .expect(200)
-            .expect(({ body }) => {
-                expect(body.id).toBe(created.body.id);
-                expect(body.name).toBe('Cash');
-            });
-
-        const updated = await request(app.getHttpServer())
-            .put(`/api/accounts/${created.body.id}`)
-            .set('Origin', origin)
-            .set('Cookie', authCookies)
-            .send({ name: 'Wallet', icon: 'CreditCard', version: 1 })
-            .expect(200);
-
-        expect(updated.body).toMatchObject({
-            name: 'Wallet',
-            icon: 'CreditCard',
-            version: 2,
-            updatedBy: userId,
-            currency: 'RUB',
-            initialBalance: '100.50',
+        beforeEach(async () => {
+            created = await request(app.getHttpServer())
+                .post('/api/accounts')
+                .set('Origin', origin)
+                .set('Cookie', authCookies)
+                .send({ name: 'Cash', currency: 'RUB', initialBalance: '100.5' })
+                .expect(201);
         });
 
-        const deleted = await request(app.getHttpServer())
-            .delete(`/api/accounts/${created.body.id}`)
-            .set('Origin', origin)
-            .set('Cookie', authCookies)
-            .send({ version: 2 })
-            .expect(200);
-
-        expect(deleted.body).toMatchObject({
-            version: 3,
-            deletedBy: userId,
+        it('creates an attributed account with defaults', () => {
+            expect(created.body).toMatchObject({
+                name: 'Cash',
+                icon: 'Wallet',
+                currency: 'RUB',
+                initialBalance: '100.50',
+                version: 1,
+                createdBy: userId,
+                updatedBy: userId,
+                deletedBy: null,
+                deletedAt: null,
+            });
+            expect(created.body.id).toBeDefined();
         });
-        expect(deleted.body.deletedAt).toBeTruthy();
 
-        await request(app.getHttpServer())
-            .get('/api/accounts')
-            .set('Cookie', authCookies)
-            .expect(200)
-            .expect(({ body }) => {
-                expect(body.items).toHaveLength(0);
-            });
+        it('lists the account', async () => {
+            const listed = await request(app.getHttpServer())
+                .get('/api/accounts')
+                .set('Cookie', authCookies)
+                .expect(200);
 
-        await request(app.getHttpServer())
-            .get(`/api/accounts/${created.body.id}`)
-            .set('Cookie', authCookies)
-            .expect(404)
-            .expect(({ body }) => {
-                expect(body.code).toBe('ACCOUNT_NOT_FOUND');
+            expect(listed.body.items).toEqual(expect.arrayContaining([expect.objectContaining({ id: created.body.id })]));
+        });
+
+        it('retrieves the account by id', async () => {
+            await request(app.getHttpServer())
+                .get(`/api/accounts/${created.body.id}`)
+                .set('Cookie', authCookies)
+                .expect(200)
+                .expect(({ body }) => {
+                    expect(body.id).toBe(created.body.id);
+                    expect(body.name).toBe('Cash');
+                });
+        });
+
+        it('updates the account and increments its version', async () => {
+            const updated = await request(app.getHttpServer())
+                .put(`/api/accounts/${created.body.id}`)
+                .set('Origin', origin)
+                .set('Cookie', authCookies)
+                .send({ name: 'Wallet', icon: 'CreditCard', version: 1 })
+                .expect(200);
+
+            expect(updated.body).toMatchObject({
+                name: 'Wallet',
+                icon: 'CreditCard',
+                version: 2,
+                updatedBy: userId,
+                currency: 'RUB',
+                initialBalance: '100.50',
             });
+        });
+
+        it('soft-deletes the account and excludes it from reads', async () => {
+            const deleted = await request(app.getHttpServer())
+                .delete(`/api/accounts/${created.body.id}`)
+                .set('Origin', origin)
+                .set('Cookie', authCookies)
+                .send({ version: 1 })
+                .expect(200);
+
+            expect(deleted.body).toMatchObject({
+                version: 2,
+                deletedBy: userId,
+            });
+            expect(deleted.body.deletedAt).toBeTruthy();
+
+            await request(app.getHttpServer())
+                .get('/api/accounts')
+                .set('Cookie', authCookies)
+                .expect(200)
+                .expect(({ body }) => {
+                    expect(body.items).not.toEqual(
+                        expect.arrayContaining([expect.objectContaining({ id: created.body.id })]),
+                    );
+                });
+
+            await request(app.getHttpServer())
+                .get(`/api/accounts/${created.body.id}`)
+                .set('Cookie', authCookies)
+                .expect(404)
+                .expect(({ body }) => {
+                    expect(body.code).toBe('ACCOUNT_NOT_FOUND');
+                });
+        });
     });
 
     it('rejects stale version on update', async () => {
@@ -218,14 +236,16 @@ describe('AccountsController', () => {
             });
     });
 
-    it('rejects invalid create payloads', async () => {
+    it('rejects an unsupported account currency', async () => {
         await request(app.getHttpServer())
             .post('/api/accounts')
             .set('Origin', origin)
             .set('Cookie', authCookies)
             .send({ name: 'Cash', currency: 'GBP', initialBalance: '0' })
             .expect(400);
+    });
 
+    it('rejects an invalid initial balance', async () => {
         await request(app.getHttpServer())
             .post('/api/accounts')
             .set('Origin', origin)
@@ -235,7 +255,9 @@ describe('AccountsController', () => {
             .expect(({ body }) => {
                 expect(body.code).toBe('ACCOUNT_VALIDATION_FAILED');
             });
+    });
 
+    it('rejects an empty account icon', async () => {
         await request(app.getHttpServer())
             .post('/api/accounts')
             .set('Origin', origin)

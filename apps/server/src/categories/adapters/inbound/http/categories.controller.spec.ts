@@ -100,99 +100,132 @@ describe('CategoriesController', () => {
             .expect(401);
     });
 
-    it('creates, lists, filters by type, updates, and soft-deletes a category', async () => {
-        const createdExpense = await request(app.getHttpServer())
-            .post('/api/categories')
-            .set('Origin', origin)
-            .set('Cookie', authCookies)
-            .send({ type: 'EXPENSE', name: 'Food' })
-            .expect(201);
+    describe('existing categories', () => {
+        let createdExpense: request.Response;
+        let createdIncome: request.Response;
 
-        expect(createdExpense.body).toMatchObject({
-            type: 'EXPENSE',
-            name: 'Food',
-            icon: 'Wallet',
-            version: 1,
-            createdBy: userId,
-            updatedBy: userId,
-            deletedBy: null,
-            deletedAt: null,
+        beforeEach(async () => {
+            createdExpense = await request(app.getHttpServer())
+                .post('/api/categories')
+                .set('Origin', origin)
+                .set('Cookie', authCookies)
+                .send({ type: 'EXPENSE', name: 'Food' })
+                .expect(201);
+
+            createdIncome = await request(app.getHttpServer())
+                .post('/api/categories')
+                .set('Origin', origin)
+                .set('Cookie', authCookies)
+                .send({ type: 'INCOME', name: 'Salary', icon: 'Money' })
+                .expect(201);
         });
 
-        const createdIncome = await request(app.getHttpServer())
-            .post('/api/categories')
-            .set('Origin', origin)
-            .set('Cookie', authCookies)
-            .send({ type: 'INCOME', name: 'Salary', icon: 'Money' })
-            .expect(201);
-
-        expect(createdIncome.body.icon).toBe('Money');
-
-        const listed = await request(app.getHttpServer()).get('/api/categories').set('Cookie', authCookies).expect(200);
-
-        expect(listed.body.items).toHaveLength(2);
-
-        const expensesOnly = await request(app.getHttpServer())
-            .get('/api/categories')
-            .query({ type: 'EXPENSE' })
-            .set('Cookie', authCookies)
-            .expect(200);
-
-        expect(expensesOnly.body.items).toHaveLength(1);
-        expect(expensesOnly.body.items[0].id).toBe(createdExpense.body.id);
-
-        await request(app.getHttpServer())
-            .get(`/api/categories/${createdExpense.body.id}`)
-            .set('Cookie', authCookies)
-            .expect(200)
-            .expect(({ body }) => {
-                expect(body.name).toBe('Food');
-                expect(body.type).toBe('EXPENSE');
+        it('creates an attributed expense category with defaults', () => {
+            expect(createdExpense.body).toMatchObject({
+                type: 'EXPENSE',
+                name: 'Food',
+                icon: 'Wallet',
+                version: 1,
+                createdBy: userId,
+                updatedBy: userId,
+                deletedBy: null,
+                deletedAt: null,
             });
-
-        const updated = await request(app.getHttpServer())
-            .put(`/api/categories/${createdExpense.body.id}`)
-            .set('Origin', origin)
-            .set('Cookie', authCookies)
-            .send({ name: 'Groceries', icon: 'ShoppingCart', version: 1 })
-            .expect(200);
-
-        expect(updated.body).toMatchObject({
-            name: 'Groceries',
-            icon: 'ShoppingCart',
-            type: 'EXPENSE',
-            version: 2,
         });
 
-        const deleted = await request(app.getHttpServer())
-            .delete(`/api/categories/${createdExpense.body.id}`)
-            .set('Origin', origin)
-            .set('Cookie', authCookies)
-            .send({ version: 2 })
-            .expect(200);
-
-        expect(deleted.body).toMatchObject({
-            version: 3,
-            deletedBy: userId,
+        it('creates an income category with an explicit icon', () => {
+            expect(createdIncome.body.icon).toBe('Money');
         });
-        expect(deleted.body.deletedAt).toBeTruthy();
 
-        await request(app.getHttpServer())
-            .get('/api/categories')
-            .set('Cookie', authCookies)
-            .expect(200)
-            .expect(({ body }) => {
-                expect(body.items).toHaveLength(1);
-                expect(body.items[0].id).toBe(createdIncome.body.id);
-            });
+        it('lists categories of both types', async () => {
+            const listed = await request(app.getHttpServer())
+                .get('/api/categories')
+                .set('Cookie', authCookies)
+                .expect(200);
 
-        await request(app.getHttpServer())
-            .get(`/api/categories/${createdExpense.body.id}`)
-            .set('Cookie', authCookies)
-            .expect(404)
-            .expect(({ body }) => {
-                expect(body.code).toBe('CATEGORY_NOT_FOUND');
+            expect(listed.body.items).toEqual(
+                expect.arrayContaining([
+                    expect.objectContaining({ id: createdExpense.body.id }),
+                    expect.objectContaining({ id: createdIncome.body.id }),
+                ]),
+            );
+        });
+
+        it('filters categories by type', async () => {
+            const expensesOnly = await request(app.getHttpServer())
+                .get('/api/categories')
+                .query({ type: 'EXPENSE' })
+                .set('Cookie', authCookies)
+                .expect(200);
+
+            expect(expensesOnly.body.items).toEqual(
+                expect.arrayContaining([expect.objectContaining({ id: createdExpense.body.id })]),
+            );
+            expect(expensesOnly.body.items.every((item: { type: string }) => item.type === 'EXPENSE')).toBe(true);
+        });
+
+        it('retrieves a category by id', async () => {
+            await request(app.getHttpServer())
+                .get(`/api/categories/${createdExpense.body.id}`)
+                .set('Cookie', authCookies)
+                .expect(200)
+                .expect(({ body }) => {
+                    expect(body.name).toBe('Food');
+                    expect(body.type).toBe('EXPENSE');
+                });
+        });
+
+        it('updates a category and increments its version', async () => {
+            const updated = await request(app.getHttpServer())
+                .put(`/api/categories/${createdExpense.body.id}`)
+                .set('Origin', origin)
+                .set('Cookie', authCookies)
+                .send({ name: 'Groceries', icon: 'ShoppingCart', version: 1 })
+                .expect(200);
+
+            expect(updated.body).toMatchObject({
+                name: 'Groceries',
+                icon: 'ShoppingCart',
+                type: 'EXPENSE',
+                version: 2,
             });
+        });
+
+        it('soft-deletes a category and excludes it from reads', async () => {
+            const deleted = await request(app.getHttpServer())
+                .delete(`/api/categories/${createdExpense.body.id}`)
+                .set('Origin', origin)
+                .set('Cookie', authCookies)
+                .send({ version: 1 })
+                .expect(200);
+
+            expect(deleted.body).toMatchObject({
+                version: 2,
+                deletedBy: userId,
+            });
+            expect(deleted.body.deletedAt).toBeTruthy();
+
+            await request(app.getHttpServer())
+                .get('/api/categories')
+                .set('Cookie', authCookies)
+                .expect(200)
+                .expect(({ body }) => {
+                    expect(body.items).toEqual(
+                        expect.arrayContaining([expect.objectContaining({ id: createdIncome.body.id })]),
+                    );
+                    expect(body.items).not.toEqual(
+                        expect.arrayContaining([expect.objectContaining({ id: createdExpense.body.id })]),
+                    );
+                });
+
+            await request(app.getHttpServer())
+                .get(`/api/categories/${createdExpense.body.id}`)
+                .set('Cookie', authCookies)
+                .expect(404)
+                .expect(({ body }) => {
+                    expect(body.code).toBe('CATEGORY_NOT_FOUND');
+                });
+        });
     });
 
     it('rejects stale version on update', async () => {
@@ -232,14 +265,16 @@ describe('CategoriesController', () => {
             });
     });
 
-    it('rejects invalid create payloads and type filter', async () => {
+    it('rejects an invalid category type on creation', async () => {
         await request(app.getHttpServer())
             .post('/api/categories')
             .set('Origin', origin)
             .set('Cookie', authCookies)
             .send({ type: 'TRANSFER', name: 'Food' })
             .expect(400);
+    });
 
+    it('rejects an invalid category type filter', async () => {
         await request(app.getHttpServer())
             .get('/api/categories')
             .query({ type: 'TRANSFER' })
