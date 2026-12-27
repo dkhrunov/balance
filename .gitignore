@@ -5,6 +5,7 @@ node_modules/
 .nx/cache
 .nx/workspace-data
 .nx/installation
+.nx/polygraph
 
 # Build / output
 dist/

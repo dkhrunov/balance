@@ -24,7 +24,7 @@ Answer whether to fix findings, mark the task done, commit, and open a PR.
 
 ### OpenCode multi-agent factory
 
-OpenCode factory: [`.opencode/FACTORY.md`](./.opencode/FACTORY.md). Stages run one after another so LM Studio keeps a single JIT model loaded.
+OpenCode factory: [`.opencode/FACTORY.md`](./.opencode/FACTORY.md). Stages run sequentially with models available through ChatGPT Plus. LM Studio is a manual fallback.
 
 ```mermaid
 flowchart LR
