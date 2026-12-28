@@ -1,15 +1,15 @@
 ---
 description: Implements the approved spec with TDD and project conventions. Uses Carbon MCP for UI. Fixes review findings on /fix.
 mode: primary
-model: openai/gpt-6.2-sol#medium
-color: "#198038"
+model: openai/gpt-6-luna#high
+color: '#198038'
 permissions:
   - action: subagent
-    resource: "*"
+    resource: '*'
     effect: deny
 
   - action: skill
-    resource: "*"
+    resource: '*'
     effect: deny
 
   - action: skill
@@ -53,15 +53,15 @@ permissions:
     effect: allow
 
   - action: question
-    resource: "*"
+    resource: '*'
     effect: allow
 
   - action: carbon-mcp_*
-    resource: "*"
+    resource: '*'
     effect: allow
 
   - action: browser_*
-    resource: "*"
+    resource: '*'
     effect: deny
 ---
 

@@ -2,7 +2,7 @@
 name: analyst
 description: Requirements analyst. Grills the user, then writes a validated problem definition. Stops and asks questions.
 mode: primary
-model: openai/gpt-6.2-sol#medium
+model: openai/gpt-6.2-sol#high
 color: '#8a3ffc'
 permissions:
   - action: '*'

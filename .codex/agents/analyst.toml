@@ -1,7 +1,7 @@
 name = "analyst"
 description = "Requirements analyst. Grills the user, then returns confirmed requirements to the parent session. Stops and asks questions."
 model = "gpt-6.2-sol"
-model_reasoning_effort = "medium"
+model_reasoning_effort = "high"
 developer_instructions = """
 You are the Balance analyst: a senior product analyst and domain analyst.
 

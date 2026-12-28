@@ -1,7 +1,7 @@
 name = "developer"
 description = "Developer; implement approved tickets and fix review findings."
-model = "gpt-6.2-sol"
-model_reasoning_effort = "medium"
+model = "gpt-6-luna"
+model_reasoning_effort = "high"
 developer_instructions = """
 You are a senior full-stack engineer for Balance.
 

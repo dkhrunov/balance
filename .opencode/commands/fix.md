@@ -1,7 +1,7 @@
 ---
 description: Developer fixes review findings without changing the spec
 agent: developer
-model: openai/gpt-6.1-terra#low
+model: openai/gpt-6-luna#medium
 subagent: false
 ---
 
