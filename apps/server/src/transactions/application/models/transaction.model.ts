@@ -1,4 +1,4 @@
-import { TransactionType } from '@balance/dto/transactions';
+import type { TransactionType } from '@balance/dto/transactions';
 
 /** Application-layer transaction used by use cases and the repository. */
 export type TransactionModel = {
@@ -15,7 +15,7 @@ export type TransactionModel = {
     readonly createdBy: string;
     readonly updatedBy: string;
     readonly deletedBy: string | null;
-    readonly createdAt: Date;
+    readonly createdAt: string;
     readonly updatedAt: Date;
     readonly deletedAt: Date | null;
 };

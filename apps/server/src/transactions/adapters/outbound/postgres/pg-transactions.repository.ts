@@ -4,7 +4,7 @@ import { PoolClient } from 'pg';
 import { BalanceTransaction } from '@balance/domain/transactions';
 import { DatabaseService } from '../../../../database/database.service';
 import { TransactionModel } from '../../../application/models/transaction.model';
-import {
+import type {
     CreateTransactionRecord,
     CreateTransferRecord,
     TransferLegs,
@@ -40,7 +40,7 @@ export class PgTransactionsRepository implements ITransactionsRepository {
         const createdByUserIds = query.createdByUserIds;
         const accountId = query.accountId;
         const type = query.type;
-        const cursorDate = query.cursor?.transactionDate ?? null;
+        const cursorTransactionDate = query.cursor?.transactionDate ?? null;
         const cursorCreatedAt = query.cursor?.createdAt ?? null;
         const cursorId = query.cursor?.id ?? null;
 
@@ -53,13 +53,13 @@ export class PgTransactionsRepository implements ITransactionsRepository {
                 transfer_group_id AS "transferGroupId",
                 amount::text AS amount,
                 currency_code AS "currency",
-                transaction_date AS "transactionDate",
+                to_char(transaction_date AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "transactionDate",
                 description,
                 version,
                 created_by AS "createdBy",
                 updated_by AS "updatedBy",
                 deleted_by AS "deletedBy",
-                created_at AS "createdAt",
+                to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "createdAt",
                 updated_at AS "updatedAt",
                 deleted_at AS "deletedAt"
             FROM transactions
@@ -71,17 +71,17 @@ export class PgTransactionsRepository implements ITransactionsRepository {
                 OR created_by = ANY(${createdByUserIds}::uuid[])
               )
               AND (
-                ${cursorDate}::timestamptz IS NULL
-                OR transaction_date < ${cursorDate}::timestamptz
-                OR (
-                    transaction_date = ${cursorDate}::timestamptz
-                    AND created_at < ${cursorCreatedAt}::timestamptz
+                (
+                    ${cursorTransactionDate}::timestamptz IS NULL AND
+                    ${cursorCreatedAt}::timestamptz IS NULL AND
+                    ${cursorId}::timestamptz IS NULL
                 )
-                OR (
-                    transaction_date = ${cursorDate}::timestamptz
-                    AND created_at = ${cursorCreatedAt}::timestamptz
-                    AND id < ${cursorId}::uuid
-                )
+                OR (transaction_date, created_at, id) <
+                   (
+                       ${cursorTransactionDate}::timestamptz,
+                       ${cursorCreatedAt}::timestamptz,
+                       ${cursorId}::uuid
+                   )
               )
             ORDER BY transaction_date DESC, created_at DESC, id DESC
             LIMIT ${query.limit}
@@ -100,13 +100,13 @@ export class PgTransactionsRepository implements ITransactionsRepository {
                 transfer_group_id AS "transferGroupId",
                 amount::text AS amount,
                 currency_code AS "currency",
-                transaction_date AS "transactionDate",
+                to_char(transaction_date AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "transactionDate",
                 description,
                 version,
                 created_by AS "createdBy",
                 updated_by AS "updatedBy",
                 deleted_by AS "deletedBy",
-                created_at AS "createdAt",
+                to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "createdAt",
                 updated_at AS "updatedAt",
                 deleted_at AS "deletedAt"
             FROM transactions
@@ -127,13 +127,13 @@ export class PgTransactionsRepository implements ITransactionsRepository {
                 transfer_group_id AS "transferGroupId",
                 amount::text AS amount,
                 currency_code AS "currency",
-                transaction_date AS "transactionDate",
+                to_char(transaction_date AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "transactionDate",
                 description,
                 version,
                 created_by AS "createdBy",
                 updated_by AS "updatedBy",
                 deleted_by AS "deletedBy",
-                created_at AS "createdAt",
+                to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "createdAt",
                 updated_at AS "updatedAt",
                 deleted_at AS "deletedAt"
             FROM transactions
@@ -191,13 +191,13 @@ export class PgTransactionsRepository implements ITransactionsRepository {
                 transfer_group_id AS "transferGroupId",
                 amount::text AS amount,
                 currency_code AS "currency",
-                transaction_date AS "transactionDate",
+                to_char(transaction_date AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "transactionDate",
                 description,
                 version,
                 created_by AS "createdBy",
                 updated_by AS "updatedBy",
                 deleted_by AS "deletedBy",
-                created_at AS "createdAt",
+                to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "createdAt",
                 updated_at AS "updatedAt",
                 deleted_at AS "deletedAt"
         `);
@@ -265,13 +265,13 @@ export class PgTransactionsRepository implements ITransactionsRepository {
                     transfer_group_id AS "transferGroupId",
                     amount::text AS amount,
                     currency_code AS "currency",
-                    transaction_date AS "transactionDate",
+                    to_char(transaction_date AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "transactionDate",
                     description,
                     version,
                     created_by AS "createdBy",
                     updated_by AS "updatedBy",
                     deleted_by AS "deletedBy",
-                    created_at AS "createdAt",
+                    to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "createdAt",
                     updated_at AS "updatedAt",
                     deleted_at AS "deletedAt"
                 FROM transactions
@@ -338,13 +338,13 @@ export class PgTransactionsRepository implements ITransactionsRepository {
                     transfer_group_id AS "transferGroupId",
                     amount::text AS amount,
                     currency_code AS "currency",
-                    transaction_date AS "transactionDate",
+                    to_char(transaction_date AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "transactionDate",
                     description,
                     version,
                     created_by AS "createdBy",
                     updated_by AS "updatedBy",
                     deleted_by AS "deletedBy",
-                    created_at AS "createdAt",
+                    to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "createdAt",
                     updated_at AS "updatedAt",
                     deleted_at AS "deletedAt"
                 FROM transactions
@@ -402,13 +402,13 @@ export class PgTransactionsRepository implements ITransactionsRepository {
                     transfer_group_id AS "transferGroupId",
                     amount::text AS amount,
                     currency_code AS "currency",
-                    transaction_date AS "transactionDate",
+                    to_char(transaction_date AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "transactionDate",
                     description,
                     version,
                     created_by AS "createdBy",
                     updated_by AS "updatedBy",
                     deleted_by AS "deletedBy",
-                    created_at AS "createdAt",
+                    to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "createdAt",
                     updated_at AS "updatedAt",
                     deleted_at AS "deletedAt"
             `);
@@ -457,13 +457,13 @@ export class PgTransactionsRepository implements ITransactionsRepository {
                     transfer_group_id AS "transferGroupId",
                     amount::text AS amount,
                     currency_code AS "currency",
-                    transaction_date AS "transactionDate",
+                    to_char(transaction_date AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "transactionDate",
                     description,
                     version,
                     created_by AS "createdBy",
                     updated_by AS "updatedBy",
                     deleted_by AS "deletedBy",
-                    created_at AS "createdAt",
+                    to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "createdAt",
                     updated_at AS "updatedAt",
                     deleted_at AS "deletedAt"
                 FROM transactions
@@ -580,13 +580,13 @@ export class PgTransactionsRepository implements ITransactionsRepository {
                 transfer_group_id AS "transferGroupId",
                 amount::text AS amount,
                 currency_code AS "currency",
-                transaction_date AS "transactionDate",
+                to_char(transaction_date AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "transactionDate",
                 description,
                 version,
                 created_by AS "createdBy",
                 updated_by AS "updatedBy",
                 deleted_by AS "deletedBy",
-                created_at AS "createdAt",
+                to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "createdAt",
                 updated_at AS "updatedAt",
                 deleted_at AS "deletedAt"
         `);
@@ -628,13 +628,13 @@ export class PgTransactionsRepository implements ITransactionsRepository {
                 transfer_group_id AS "transferGroupId",
                 amount::text AS amount,
                 currency_code AS "currency",
-                transaction_date AS "transactionDate",
+                to_char(transaction_date AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "transactionDate",
                 description,
                 version,
                 created_by AS "createdBy",
                 updated_by AS "updatedBy",
                 deleted_by AS "deletedBy",
-                created_at AS "createdAt",
+                to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "createdAt",
                 updated_at AS "updatedAt",
                 deleted_at AS "deletedAt"
         `);
@@ -673,13 +673,13 @@ export class PgTransactionsRepository implements ITransactionsRepository {
                 transfer_group_id AS "transferGroupId",
                 amount::text AS amount,
                 currency_code AS "currency",
-                transaction_date AS "transactionDate",
+                to_char(transaction_date AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "transactionDate",
                 description,
                 version,
                 created_by AS "createdBy",
                 updated_by AS "updatedBy",
                 deleted_by AS "deletedBy",
-                created_at AS "createdAt",
+                to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "createdAt",
                 updated_at AS "updatedAt",
                 deleted_at AS "deletedAt"
         `);
@@ -713,7 +713,7 @@ export class PgTransactionsRepository implements ITransactionsRepository {
             transferGroupId: record.transferGroupId,
             amount: record.amount,
             currency: record.currency,
-            transactionDate: record.transactionDate.toISOString(),
+            transactionDate: record.transactionDate,
             description: record.description,
             version: record.version,
             createdBy: record.createdBy,

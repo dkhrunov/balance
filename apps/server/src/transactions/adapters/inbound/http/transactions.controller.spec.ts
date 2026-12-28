@@ -700,6 +700,57 @@ describe('TransactionsController', () => {
         expect(transfer.body.in.transactionDate).toBe(instant);
     });
 
+    it('paginates both transfer legs without losing timestamp precision', async () => {
+        const transactionDate = '2026-09-10T08:09:10.123456Z';
+        const createdAt = '2026-09-11T08:09:10.654321Z';
+        const transfer = await request(app.getHttpServer())
+            .post('/api/transactions/transfers')
+            .set('Origin', origin)
+            .set('Cookie', authCookies)
+            .send({
+                fromAccountId: accountId,
+                toAccountId: secondAccountId,
+                amount: '5.00',
+                currency: 'RUB',
+                transactionDate: '2026-09-10T08:09:10.000Z',
+            })
+            .expect(201);
+
+        await database.getPool().query(sql`
+            UPDATE transactions
+            SET transaction_date = ${transactionDate}::timestamptz, created_at = ${createdAt}::timestamptz
+            WHERE transfer_group_id = ${transfer.body.transferGroupId}::uuid
+        `);
+
+        const first = await request(app.getHttpServer())
+            .get('/api/transactions?createdBy=me&limit=1')
+            .set('Cookie', authCookies)
+            .expect(200);
+        expect(first.body.items).toHaveLength(1);
+        expect(first.body.nextCursor).toBeTruthy();
+
+        const second = await request(app.getHttpServer())
+            .get(`/api/transactions?createdBy=me&limit=1&cursor=${encodeURIComponent(first.body.nextCursor)}`)
+            .set('Cookie', authCookies)
+            .expect(200);
+
+        expect(second.body.items).toHaveLength(1);
+        expect(first.body.items[0]).toMatchObject({ transactionDate, createdAt });
+        expect(second.body.items[0]).toMatchObject({ transactionDate, createdAt });
+        expect(new Set([first.body.items[0].id, second.body.items[0].id])).toEqual(
+            new Set([transfer.body.out.id, transfer.body.in.id]),
+        );
+        expect(second.body.nextCursor).toBeNull();
+
+        await request(app.getHttpServer())
+            .get(`/api/transactions/${transfer.body.out.id}`)
+            .set('Cookie', authCookies)
+            .expect(200)
+            .expect(({ body }) => {
+                expect(body).toMatchObject({ transactionDate, createdAt });
+            });
+    });
+
     it('rejects a calendar day for a transfer', async () => {
         await request(app.getHttpServer())
             .post('/api/transactions/transfers')

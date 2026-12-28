@@ -1,5 +1,5 @@
-import { Transaction } from '@balance/dto/transactions';
-import { TransactionModel } from '../models/transaction.model';
+import type { Transaction } from '@balance/dto/transactions';
+import type { TransactionModel } from '../models/transaction.model';
 
 /**
  * Maps an application transaction model to the public wire contract.
@@ -22,7 +22,7 @@ export function toTransactionResponse(transaction: TransactionModel): Transactio
         createdBy: transaction.createdBy,
         updatedBy: transaction.updatedBy,
         deletedBy: transaction.deletedBy,
-        createdAt: transaction.createdAt.toISOString(),
+        createdAt: transaction.createdAt,
         updatedAt: transaction.updatedAt.toISOString(),
         deletedAt: transaction.deletedAt ? transaction.deletedAt.toISOString() : null,
     };

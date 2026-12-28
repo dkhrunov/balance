@@ -1,6 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { TRANSACTION_ERROR_CODES } from '@balance/dto/transactions';
-import { TransactionListCursor } from './ports/outbound/transactions.repository';
+import type { TransactionListCursor } from './ports/outbound/transactions.repository';
 import { parseTransactionDate } from './transaction-date';
 
 /**
@@ -9,7 +9,7 @@ import { parseTransactionDate } from './transaction-date';
  * @param cursor Sort key of the last item on the current page.
  */
 export function encodeTransactionCursor(cursor: TransactionListCursor): string {
-    const payload = `${cursor.transactionDate}|${cursor.createdAt.toISOString()}|${cursor.id}`;
+    const payload = `${cursor.transactionDate}|${cursor.createdAt}|${cursor.id}`;
 
     return Buffer.from(payload, 'utf8').toString('base64url');
 }
@@ -35,15 +35,13 @@ export function decodeTransactionCursor(value: string): TransactionListCursor {
         throw invalidCursor();
     }
 
-    const [transactionDate, createdAtRaw, id] = parts;
+    const [transactionDate, createdAt, id] = parts;
 
     if (!parseTransactionDate(transactionDate) || id.length === 0) {
         throw invalidCursor();
     }
 
-    const createdAt = new Date(createdAtRaw);
-
-    if (Number.isNaN(createdAt.getTime())) {
+    if (!parseTransactionDate(createdAt)) {
         throw invalidCursor();
     }
 

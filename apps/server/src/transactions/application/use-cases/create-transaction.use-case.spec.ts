@@ -24,7 +24,7 @@ function stored(input: CreateTransactionRecord): TransactionModel {
         createdBy: input.actorUserId,
         updatedBy: input.actorUserId,
         deletedBy: null,
-        createdAt: NOW,
+        createdAt: NOW.toISOString(),
         updatedAt: NOW,
         deletedAt: null,
     };

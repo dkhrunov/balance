@@ -72,6 +72,7 @@ A member records income and expenses on one account, and transfers between two a
 - The list shows the calendar day of `transactionDate` in the current device timezone. The same instant can show different calendar days on two devices.
 - An instant already stored in the future stays in the list and in the balance. New writes cannot add one.
 - The list is the selected account, cursor-paginated. The server applies kind, author, and text search before it cuts the page. Search matches the fields shown on the row: date, kind, category name, note, amount, and author. The default author filter is everyone on the account (`all`). The member can limit it to themselves (`me`) or to chosen authors (`users`). `createdBy` stays on every row.
+- Reads preserve the stored precision of `transactionDate` and `createdAt`. The cursor orders by both instants and then by ID (all descending), without rounding the timestamps.
 - Contract: `@balance/dto/transactions`.
 - Create and delete are meant to be idempotent, and the funds check is meant to use the balance rules in [`account-balance.md`](./account-balance.md). Until that lands, the server still checks funds from the derived ledger.
 

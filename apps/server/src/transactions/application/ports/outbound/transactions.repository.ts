@@ -1,6 +1,6 @@
 import { BalanceTransaction } from '@balance/domain/transactions';
 import { IncomeExpenseType, TransactionType } from '@balance/dto/transactions';
-import { TransactionModel } from '../../models/transaction.model';
+import type { TransactionModel } from '../../models/transaction.model';
 
 /** Result of an optimistic-concurrency mutation against the transactions store. */
 export type TransactionMutationResult =
@@ -9,11 +9,7 @@ export type TransactionMutationResult =
     | { readonly kind: 'version_conflict' };
 
 /** Cursor key for keyset pagination (newest first). */
-export type TransactionListCursor = {
-    readonly transactionDate: string;
-    readonly createdAt: Date;
-    readonly id: string;
-};
+export type TransactionListCursor = Pick<TransactionModel, 'transactionDate' | 'createdAt' | 'id'>;
 
 /** Filters and pagination for finding active transactions. */
 export type FindActiveTransactionsQuery = {

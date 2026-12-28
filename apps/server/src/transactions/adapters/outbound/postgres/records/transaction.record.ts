@@ -1,4 +1,4 @@
-import { TransactionType } from '@balance/domain/transactions';
+import type { TransactionType } from '@balance/domain/transactions';
 
 /** Row shape returned from `transactions` queries (camelCase aliases). */
 export type TransactionRecord = {
@@ -9,13 +9,13 @@ export type TransactionRecord = {
     transferGroupId: string | null;
     amount: string;
     currency: string;
-    transactionDate: Date;
+    transactionDate: string;
     description: string;
     version: number;
     createdBy: string;
     updatedBy: string;
     deletedBy: string | null;
-    createdAt: Date;
+    createdAt: string;
     updatedAt: Date;
     deletedAt: Date | null;
 };

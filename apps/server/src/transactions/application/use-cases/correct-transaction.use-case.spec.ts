@@ -28,7 +28,7 @@ function model(overrides: Partial<TransactionModel> = {}): TransactionModel {
         createdBy: 'user-1',
         updatedBy: 'user-1',
         deletedBy: null,
-        createdAt: NOW,
+        createdAt: NOW.toISOString(),
         updatedAt: NOW,
         deletedAt: null,
         ...overrides,

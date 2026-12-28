@@ -27,7 +27,7 @@ function leg(type: 'TRANSFER_OUT' | 'TRANSFER_IN', accountId: string): Transacti
         createdBy: 'user-1',
         updatedBy: 'user-1',
         deletedBy: null,
-        createdAt: NOW,
+        createdAt: NOW.toISOString(),
         updatedAt: NOW,
         deletedAt: null,
     };

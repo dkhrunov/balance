@@ -39,14 +39,7 @@ export class QueryTransactionsUseCase implements IQueryTransactionsUseCase {
         const hasMore = rows.length > limit;
         const page = hasMore ? rows.slice(0, limit) : rows;
         const last = page[page.length - 1];
-        const nextCursor =
-            hasMore && last
-                ? encodeTransactionCursor({
-                      transactionDate: last.transactionDate,
-                      createdAt: last.createdAt,
-                      id: last.id,
-                  })
-                : null;
+        const nextCursor = hasMore && last ? encodeTransactionCursor(last) : null;
 
         return {
             items: page.map(toTransactionResponse),
