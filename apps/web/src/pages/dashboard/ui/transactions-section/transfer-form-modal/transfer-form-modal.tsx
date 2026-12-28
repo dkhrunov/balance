@@ -10,11 +10,11 @@ import {
 } from '@carbon/react';
 import { Account } from '@balance/dto/accounts';
 import { TRANSACTION_DESCRIPTION_MAX_LENGTH, Transaction } from '@balance/dto/transactions';
-import { FormEventHandler, ReactNode } from 'react';
+import type { FormEventHandler, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCurrencies } from '../../../../../entities/currency';
 import { FluidDatePickerWrapper } from '../../../lib/fluid-date-picker-wrapper';
-import { fromISODate, toISODate } from '@balance/date';
+import { fromISODate, startOfDay, toISODate } from '@balance/date';
 import { TransferAccountItem, useTransferForm } from './use-transfer-form';
 import { usePreferences } from '../../../../../entities/preferences';
 import { Icon } from '../../../../../shared/ui/icon';
@@ -64,6 +64,10 @@ export function TransferFormModal({ open, transaction, account, onClose, onSaved
     };
 
     const today = toISODate(new Date());
+    // `maxDate` поднят до сохранённого дня, чтобы DatePicker показал исходную дату в поле, даже если она позже сегодняшней.
+    const maxDate = form.transactionDate > today ? form.transactionDate : today;
+    // `disable` нужен, чтобы при этом не сделать доступными остальные будущие дни.
+    const isDisableAfterMaxDate = (date: Date) => date > startOfDay(new Date(today)) && toISODate(date) !== form.transactionDate;
 
     return (
         <ComposedModal
@@ -138,7 +142,8 @@ export function TransferFormModal({ open, transaction, account, onClose, onSaved
                     <FluidDatePickerWrapper
                         datePickerType="single"
                         dateFormat="Y-m-d"
-                        maxDate={today}
+                        maxDate={maxDate}
+                        disable={[isDisableAfterMaxDate]}
                         value={form.transactionDate}
                         invalid={form.isInvalidTransactionDate}
                         parseDate={(value) => fromISODate(value) ?? false}

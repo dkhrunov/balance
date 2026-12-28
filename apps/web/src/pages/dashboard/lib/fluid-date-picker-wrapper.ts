@@ -6,7 +6,15 @@ import { ReactNode } from 'react';
 export type FluidDatePickerWrapperProps = FluidDatePickerProps &
     Pick<
         DatePickerProps,
-        'datePickerType' | 'dateFormat' | 'maxDate' | 'value' | 'onChange' | 'parseDate' | 'children' | 'className'
+        | 'datePickerType'
+        | 'dateFormat'
+        | 'maxDate'
+        | 'disable'
+        | 'value'
+        | 'onChange'
+        | 'parseDate'
+        | 'children'
+        | 'className'
     >;
 
 /** Typed FluidDatePicker with DatePicker passthrough props. */

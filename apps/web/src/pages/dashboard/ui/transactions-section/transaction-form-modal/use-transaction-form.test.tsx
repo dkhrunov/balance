@@ -122,6 +122,43 @@ describe('TransactionFormModal date picker', () => {
 
         expect(saveButton).toBeEnabled();
     });
+
+    it('does not clear a stored future day from the correction field', () => {
+        const stored = '2099-01-01T08:09:10.000Z';
+        const transaction: Transaction = {
+            id: 'tx-1',
+            type: 'EXPENSE',
+            accountId: account.id,
+            categoryId: category.id,
+            transferGroupId: null,
+            amount: '10.00',
+            currency: 'RUB',
+            transactionDate: stored,
+            description: '',
+            version: 1,
+            createdBy: 'user-1',
+            updatedBy: 'user-1',
+            deletedBy: null,
+            createdAt: stored,
+            updatedAt: stored,
+            deletedAt: null,
+        };
+
+        render(
+            <TransactionFormModal
+                open
+                type="EXPENSE"
+                transaction={transaction}
+                account={account}
+                categories={[category]}
+                onClose={() => undefined}
+                onSaved={() => undefined}
+            />,
+            { wrapper },
+        );
+
+        expect(screen.getByLabelText('Date')).toHaveValue(toISODate(stored));
+    });
 });
 
 describe('useTransactionForm date', () => {
