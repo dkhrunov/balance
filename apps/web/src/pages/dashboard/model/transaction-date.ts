@@ -1,4 +1,4 @@
-import { fromISODate, isValidISODateTime, startOfDay, toISODate } from '../../../shared/lib/date';
+import { fromISODate, isValidISOTimestamp, startOfDay, toISODate, toISOTimestamp } from '@balance/date';
 
 /**
  * Resolves the transaction date when the member picks a local calendar day.
@@ -23,11 +23,11 @@ export function resolveTransactionDate(day: string, now: Date, currentTransactio
 
     if (
         currentTransactionDate &&
-        isValidISODateTime(currentTransactionDate) &&
+        isValidISOTimestamp(currentTransactionDate) &&
         toISODate(currentTransactionDate) === day
     ) {
         return currentTransactionDate;
     }
 
-    return startOfDay(date).toISOString();
+    return toISOTimestamp(startOfDay(date));
 }

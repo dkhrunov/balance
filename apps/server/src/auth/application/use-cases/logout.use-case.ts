@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { addSeconds } from '@balance/date';
 import { AUTH_CONFIG, IAuthConfig } from '../ports/outbound/auth-config.port';
 import { AUTH_SESSIONS_REPOSITORY, IAuthSessionsRepository } from '../ports/outbound/auth-sessions.repository';
 import { ILogoutUseCase } from '../ports/inbound/logout.use-case';
@@ -20,7 +21,7 @@ export class LogoutUseCase implements ILogoutUseCase {
         const rotated = await this.authSessionsRepository.rotate(
             this.refreshToken.createHash(refreshToken),
             this.refreshToken.createHash(this.refreshToken.create()),
-            new Date(Date.now() + this.authConfig.refreshTtl * 1000),
+            addSeconds(new Date(), this.authConfig.refreshTtl),
         );
 
         if (rotated.status === 'rotated') {

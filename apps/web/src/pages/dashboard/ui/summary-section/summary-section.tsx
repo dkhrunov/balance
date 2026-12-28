@@ -14,7 +14,7 @@ import { AsciiReveal, AsciiSkeleton } from 'ascii-reveal';
 import { useTranslation } from 'react-i18next';
 import { useAccounts } from '../../../../entities/account';
 import { useCurrencies } from '../../../../entities/currency';
-import { isDateInRange } from '../../../../shared/lib/date';
+import { isDateInRange } from '@balance/date';
 import { formatMoney } from '../../../../shared/lib/money';
 import { LoadState } from '../../../../shared/lib/load-state';
 import { usePreferences } from '../../../../entities/preferences';

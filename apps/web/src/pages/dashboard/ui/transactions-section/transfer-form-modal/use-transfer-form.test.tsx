@@ -5,7 +5,7 @@ import { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { I18nProvider } from '../../../../../shared/i18n';
 import { ApiError } from '../../../../../shared/api/api-error';
-import { toISODate } from '../../../../../shared/lib/date';
+import { toISODate } from '@balance/date';
 import { useTransferForm } from './use-transfer-form';
 
 const { saveTransfer } = vi.hoisted(() => ({

@@ -1,5 +1,5 @@
 import { Money } from '@balance/domain/money';
-import { isValidISODateTime } from '../../../shared/lib/date';
+import { isValidISOTimestamp } from '@balance/date';
 import type { TransactionFormErrorCode } from './error-codes';
 
 /** Raw transaction fields checked by the validator. */
@@ -20,7 +20,7 @@ export type ValidateTransactionResult =
  * @returns The normalized amount or the first validation error.
  */
 export function validateTransaction(input: ValidateTransactionInput): ValidateTransactionResult {
-    if (!isValidISODateTime(input.transactionDate)) {
+    if (!isValidISOTimestamp(input.transactionDate)) {
         return { ok: false, error: 'transactions.validation.date' };
     }
 

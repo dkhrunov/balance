@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { toISODate } from '../../../shared/lib/date';
+import { toISODate } from '@balance/date';
 import { resolveTransactionDate } from './transaction-date';
 
 describe('resolveTransactionDate', () => {

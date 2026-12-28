@@ -1,6 +1,20 @@
 import { BadRequestException } from '@nestjs/common';
+import { fromISOTimestamp, toISOTimestamp } from '@balance/date';
 import { TRANSACTION_ERROR_CODES } from '@balance/dto/transactions';
-import { isTransactionDateInFuture, parseTransactionDate } from './transaction-date';
+
+/** Clock skew allowed between a device and the server, in milliseconds. */
+const TRANSACTION_DATE_FUTURE_SKEW_MS = 60_000;
+
+/**
+ * Checks a transaction date against the allowed future clock skew.
+ *
+ * @param transactionDate Candidate **Transaction date**.
+ * @param now Server clock.
+ * @returns Whether the date is more than {@link TRANSACTION_DATE_FUTURE_SKEW_MS} ahead of `now`.
+ */
+function isTransactionDateInFuture(transactionDate: Date, now: Date): boolean {
+    return transactionDate.getTime() > now.getTime() + TRANSACTION_DATE_FUTURE_SKEW_MS;
+}
 
 /**
  * Validates a **Transaction date** for a write operation.
@@ -11,7 +25,7 @@ import { isTransactionDateInFuture, parseTransactionDate } from './transaction-d
  * @throws {BadRequestException} When the date is invalid or too far ahead of `now`.
  */
 export function validateTransactionDate(value: string, now: Date): string {
-    const transactionDate = parseTransactionDate(value);
+    const transactionDate = fromISOTimestamp(value);
 
     if (!transactionDate) {
         throw new BadRequestException({
@@ -29,5 +43,5 @@ export function validateTransactionDate(value: string, now: Date): string {
         });
     }
 
-    return transactionDate.toISOString();
+    return toISOTimestamp(transactionDate);
 }

@@ -1,3 +1,4 @@
+import { toISOTimestamp } from '@balance/date';
 import type { Transaction } from '@balance/dto/transactions';
 import type { TransactionModel } from '../models/transaction.model';
 
@@ -23,7 +24,7 @@ export function toTransactionResponse(transaction: TransactionModel): Transactio
         updatedBy: transaction.updatedBy,
         deletedBy: transaction.deletedBy,
         createdAt: transaction.createdAt,
-        updatedAt: transaction.updatedAt.toISOString(),
-        deletedAt: transaction.deletedAt ? transaction.deletedAt.toISOString() : null,
+        updatedAt: toISOTimestamp(transaction.updatedAt),
+        deletedAt: transaction.deletedAt ? toISOTimestamp(transaction.deletedAt) : null,
     };
 }

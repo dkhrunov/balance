@@ -8,7 +8,7 @@ import { useAccounts } from '../../../../entities/account';
 import { useCategories } from '../../../../entities/category';
 import { useCurrencies } from '../../../../entities/currency';
 import { useAuth } from '../../../../shared/auth';
-import { toISODate } from '../../../../shared/lib/date';
+import { toISODate } from '@balance/date';
 import { formatMoney } from '../../../../shared/lib/money';
 import { LoadState } from '../../../../shared/lib/load-state';
 import { usePreferences } from '../../../../entities/preferences';

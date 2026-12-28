@@ -14,7 +14,7 @@ import { FormEventHandler, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCurrencies } from '../../../../../entities/currency';
 import { FluidDatePickerWrapper } from '../../../lib/fluid-date-picker-wrapper';
-import { fromISODate, toISODate } from '../../../../../shared/lib/date';
+import { fromISODate, toISODate } from '@balance/date';
 import { TransferAccountItem, useTransferForm } from './use-transfer-form';
 import { usePreferences } from '../../../../../entities/preferences';
 import { Icon } from '../../../../../shared/ui/icon';

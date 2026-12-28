@@ -1,4 +1,5 @@
 import { Inject, Injectable, UnauthorizedException } from '@nestjs/common';
+import { addSeconds } from '@balance/date';
 import { AUTH_ERROR_CODES } from '@balance/dto/auth';
 import { GET_USER_IDENTITY_USE_CASE, IGetUserIdentityUseCase } from '../../../users';
 import { AuthenticatedSession } from '../models/authenticated-session';
@@ -23,7 +24,7 @@ export class RefreshUseCase implements IRefreshUseCase {
         const rotated = await this.authSessionsRepository.rotate(
             this.refreshToken.createHash(refreshToken),
             this.refreshToken.createHash(nextRefreshToken),
-            new Date(Date.now() + this.authConfig.refreshTtl * 1000),
+            addSeconds(new Date(), this.authConfig.refreshTtl),
         );
 
         if (rotated.status !== 'rotated') {

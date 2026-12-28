@@ -4,7 +4,7 @@ import { TRANSACTION_DESCRIPTION_MAX_LENGTH, Transaction, TransferType } from '@
 import { useTranslation } from 'react-i18next';
 import { useAccounts } from '../../../../../entities/account';
 import { ApiError } from '../../../../../shared/api/api-error';
-import { startOfDay, toISODate } from '../../../../../shared/lib/date';
+import { startOfDay, toISODate, toISOTimestamp } from '@balance/date';
 import { useModalSession } from '../../../../../shared/lib/use-modal-session';
 import { resolveTransactionDate } from '../../../model/transaction-date';
 import { validateTransaction } from '../../../model/validate-transaction';
@@ -62,7 +62,7 @@ export function useTransferForm({
     const [pickedOtherAccountId, setOtherAccountId] = useState<Account['id'] | null>(null);
     const [amount, setAmount] = useState(() => transaction?.amount ?? '');
     const [transactionDate, setTransactionDate] = useState<string | null>(
-        () => transaction?.transactionDate ?? startOfDay(new Date()).toISOString(),
+        () => transaction?.transactionDate ?? toISOTimestamp(startOfDay(new Date())),
     );
     const [description, setDescription] = useState(() => transaction?.description ?? '');
     const [error, setError] = useState<string | null>(null);
@@ -72,7 +72,7 @@ export function useTransferForm({
     if (isModalChanged) {
         setOtherAccountId(null);
         setAmount(transaction?.amount ?? '');
-        setTransactionDate(transaction?.transactionDate ?? startOfDay(new Date()).toISOString());
+        setTransactionDate(transaction?.transactionDate ?? toISOTimestamp(startOfDay(new Date())));
         setDescription(transaction?.description ?? '');
         setError(null);
         setIsSubmitting(false);

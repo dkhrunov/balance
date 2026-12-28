@@ -1,5 +1,5 @@
-import { endOfDay } from '../../../../shared/lib/date';
-import type { DateRange } from '../../../../shared/lib/date';
+import { addDays, endOfDay, startOfMonth, startOfDay } from '@balance/date';
+import type { DateRange } from '@balance/date';
 
 export type DateRangePreset = 'thisMonth' | 'last30Days' | 'last90Days' | 'all';
 
@@ -19,13 +19,12 @@ export function resolveDateRangePreset(preset: DateRangePreset, today: Date = ne
     const to = endOfDay(today);
 
     if (preset === 'thisMonth') {
-        const from = new Date(today.getFullYear(), today.getMonth(), 1);
+        const from = startOfMonth(today);
         return { from, to };
     }
 
     const days = preset === 'last30Days' ? 30 : 90;
-    const from = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (days - 1));
+    const from = startOfDay(addDays(today, -(days - 1)));
 
     return { from, to };
 }
-

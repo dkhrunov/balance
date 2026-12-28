@@ -1,3 +1,4 @@
+import { toISOTimestamp } from '@balance/date';
 import { Account } from '@balance/dto/accounts';
 import { AccountModel } from '../models/account.model';
 
@@ -18,8 +19,8 @@ export function toAccountResponse(account: AccountModel): Account {
         createdBy: account.createdBy,
         updatedBy: account.updatedBy,
         deletedBy: account.deletedBy,
-        createdAt: account.createdAt.toISOString(),
-        updatedAt: account.updatedAt.toISOString(),
-        deletedAt: account.deletedAt ? account.deletedAt.toISOString() : null,
+        createdAt: toISOTimestamp(account.createdAt),
+        updatedAt: toISOTimestamp(account.updatedAt),
+        deletedAt: account.deletedAt ? toISOTimestamp(account.deletedAt) : null,
     };
 }

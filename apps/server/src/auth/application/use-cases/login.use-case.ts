@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { addSeconds } from '@balance/date';
 import { LoginRequest } from '@balance/dto/auth';
 import { UserIdentity } from '@balance/dto/users';
 import { IVerifyUserCredentialsUseCase, VERIFY_USER_CREDENTIALS_USE_CASE } from '../../../users';
@@ -32,8 +33,8 @@ export class LoginUseCase implements ILoginUseCase {
     private async createSession(user: UserIdentity): Promise<AuthenticatedSession> {
         const refreshToken = this.refreshToken.create();
         const refreshTokenHash = this.refreshToken.createHash(refreshToken);
-        const refreshExpiresAt = new Date(Date.now() + this.authConfig.refreshTtl * 1000);
-        const absoluteExpiresAt = new Date(Date.now() + this.authConfig.sessionTtl * 1000);
+        const refreshExpiresAt = addSeconds(new Date(), this.authConfig.refreshTtl);
+        const absoluteExpiresAt = addSeconds(new Date(), this.authConfig.sessionTtl);
 
         const session = await this.authSessionsRepository.create(
             user.id,

@@ -20,6 +20,7 @@ module.exports = {
         '^@balance/domain/currency$': '<rootDir>/../../libs/domain/src/lib/currency/index.ts',
         '^@balance/domain/duration$': '<rootDir>/../../libs/domain/src/lib/duration/index.ts',
         '^@balance/domain/transactions$': '<rootDir>/../../libs/domain/src/lib/transactions/index.ts',
+        '^@balance/date$': '<rootDir>/../../libs/date/src/index.ts',
     },
     maxWorkers: 1,
 };

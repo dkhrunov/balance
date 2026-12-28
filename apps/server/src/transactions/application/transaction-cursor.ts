@@ -1,7 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
+import { isValidISOTimestamp } from '@balance/date';
 import { TRANSACTION_ERROR_CODES } from '@balance/dto/transactions';
 import type { TransactionListCursor } from './ports/outbound/transactions.repository';
-import { parseTransactionDate } from './transaction-date';
 
 /**
  * Encodes a keyset cursor for transaction list pagination.
@@ -37,11 +37,11 @@ export function decodeTransactionCursor(value: string): TransactionListCursor {
 
     const [transactionDate, createdAt, id] = parts;
 
-    if (!parseTransactionDate(transactionDate) || id.length === 0) {
+    if (!isValidISOTimestamp(transactionDate) || id.length === 0) {
         throw invalidCursor();
     }
 
-    if (!parseTransactionDate(createdAt)) {
+    if (!isValidISOTimestamp(createdAt)) {
         throw invalidCursor();
     }
 

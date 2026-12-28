@@ -1,3 +1,4 @@
+import { toISOTimestamp } from '@balance/date';
 import { UserIdentity } from '@balance/dto/users';
 import { UserAccount } from '../models/user-account';
 
@@ -8,6 +9,6 @@ export function toUserIdentity(account: UserAccount): UserIdentity {
         email: account.email,
         displayName: account.displayName,
         defaultCurrencyCode: account.defaultCurrencyCode,
-        createdAt: account.createdAt.toISOString(),
+        createdAt: toISOTimestamp(account.createdAt),
     };
 }

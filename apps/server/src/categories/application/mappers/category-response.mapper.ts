@@ -1,3 +1,4 @@
+import { toISOTimestamp } from '@balance/date';
 import { Category } from '@balance/dto/categories';
 import { CategoryModel } from '../models/category.model';
 
@@ -17,8 +18,8 @@ export function toCategoryResponse(category: CategoryModel): Category {
         createdBy: category.createdBy,
         updatedBy: category.updatedBy,
         deletedBy: category.deletedBy,
-        createdAt: category.createdAt.toISOString(),
-        updatedAt: category.updatedAt.toISOString(),
-        deletedAt: category.deletedAt ? category.deletedAt.toISOString() : null,
+        createdAt: toISOTimestamp(category.createdAt),
+        updatedAt: toISOTimestamp(category.updatedAt),
+        deletedAt: category.deletedAt ? toISOTimestamp(category.deletedAt) : null,
     };
 }
