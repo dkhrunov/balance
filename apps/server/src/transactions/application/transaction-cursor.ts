@@ -1,8 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import { TRANSACTION_ERROR_CODES } from '@balance/dto/transactions';
 import { TransactionListCursor } from './ports/outbound/transactions.repository';
-
-const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+import { parseTransactionDate } from './transaction-date';
 
 /**
  * Encodes a keyset cursor for transaction list pagination.
@@ -38,7 +37,7 @@ export function decodeTransactionCursor(value: string): TransactionListCursor {
 
     const [transactionDate, createdAtRaw, id] = parts;
 
-    if (!ISO_DATE_PATTERN.test(transactionDate) || id.length === 0) {
+    if (!parseTransactionDate(transactionDate) || id.length === 0) {
         throw invalidCursor();
     }
 
@@ -49,25 +48,6 @@ export function decodeTransactionCursor(value: string): TransactionListCursor {
     }
 
     return { transactionDate, createdAt, id };
-}
-
-/**
- * Returns whether a string is a calendar date in `YYYY-MM-DD` form with a real calendar day.
- *
- * @param value Candidate date string.
- */
-export function isIsoDate(value: string): boolean {
-    if (!ISO_DATE_PATTERN.test(value)) {
-        return false;
-    }
-
-    const [yearText, monthText, dayText] = value.split('-');
-    const year = Number(yearText);
-    const month = Number(monthText);
-    const day = Number(dayText);
-    const date = new Date(Date.UTC(year, month - 1, day));
-
-    return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
 }
 
 function invalidCursor(): BadRequestException {

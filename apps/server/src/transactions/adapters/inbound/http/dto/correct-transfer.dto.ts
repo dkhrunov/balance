@@ -5,8 +5,6 @@ import {
 } from '@balance/dto/transactions';
 import { IsInt, IsOptional, IsString, IsUUID, Matches, MaxLength, Min } from 'class-validator';
 
-const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
-
 const CURRENCY_CODE_PATTERN = /^[A-Z]{3}$/;
 
 /** HTTP body for `POST /transactions/transfers/:id/correction`; compatible with {@link CorrectTransferRequest}. */
@@ -25,7 +23,6 @@ export class CorrectTransferDto implements CorrectTransferRequest {
     public currency: CreateTransferRequest['currency'];
 
     @IsString()
-    @Matches(ISO_DATE_PATTERN)
     public transactionDate: string;
 
     @IsOptional()

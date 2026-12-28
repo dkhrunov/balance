@@ -53,7 +53,7 @@ export class PgTransactionsRepository implements ITransactionsRepository {
                 transfer_group_id AS "transferGroupId",
                 amount::text AS amount,
                 currency_code AS "currency",
-                transaction_date::text AS "transactionDate",
+                transaction_date AS "transactionDate",
                 description,
                 version,
                 created_by AS "createdBy",
@@ -71,14 +71,14 @@ export class PgTransactionsRepository implements ITransactionsRepository {
                 OR created_by = ANY(${createdByUserIds}::uuid[])
               )
               AND (
-                ${cursorDate}::date IS NULL
-                OR transaction_date < ${cursorDate}::date
+                ${cursorDate}::timestamptz IS NULL
+                OR transaction_date < ${cursorDate}::timestamptz
                 OR (
-                    transaction_date = ${cursorDate}::date
+                    transaction_date = ${cursorDate}::timestamptz
                     AND created_at < ${cursorCreatedAt}::timestamptz
                 )
                 OR (
-                    transaction_date = ${cursorDate}::date
+                    transaction_date = ${cursorDate}::timestamptz
                     AND created_at = ${cursorCreatedAt}::timestamptz
                     AND id < ${cursorId}::uuid
                 )
@@ -100,7 +100,7 @@ export class PgTransactionsRepository implements ITransactionsRepository {
                 transfer_group_id AS "transferGroupId",
                 amount::text AS amount,
                 currency_code AS "currency",
-                transaction_date::text AS "transactionDate",
+                transaction_date AS "transactionDate",
                 description,
                 version,
                 created_by AS "createdBy",
@@ -127,7 +127,7 @@ export class PgTransactionsRepository implements ITransactionsRepository {
                 transfer_group_id AS "transferGroupId",
                 amount::text AS amount,
                 currency_code AS "currency",
-                transaction_date::text AS "transactionDate",
+                transaction_date AS "transactionDate",
                 description,
                 version,
                 created_by AS "createdBy",
@@ -178,7 +178,7 @@ export class PgTransactionsRepository implements ITransactionsRepository {
                 ${input.categoryId}::uuid,
                 ${input.amount}::numeric,
                 ${input.currency},
-                ${input.transactionDate}::date,
+                ${input.transactionDate}::timestamptz,
                 ${input.description},
                 ${input.actorUserId}::uuid,
                 ${input.actorUserId}::uuid
@@ -191,7 +191,7 @@ export class PgTransactionsRepository implements ITransactionsRepository {
                 transfer_group_id AS "transferGroupId",
                 amount::text AS amount,
                 currency_code AS "currency",
-                transaction_date::text AS "transactionDate",
+                transaction_date AS "transactionDate",
                 description,
                 version,
                 created_by AS "createdBy",
@@ -265,7 +265,7 @@ export class PgTransactionsRepository implements ITransactionsRepository {
                     transfer_group_id AS "transferGroupId",
                     amount::text AS amount,
                     currency_code AS "currency",
-                    transaction_date::text AS "transactionDate",
+                    transaction_date AS "transactionDate",
                     description,
                     version,
                     created_by AS "createdBy",
@@ -338,7 +338,7 @@ export class PgTransactionsRepository implements ITransactionsRepository {
                     transfer_group_id AS "transferGroupId",
                     amount::text AS amount,
                     currency_code AS "currency",
-                    transaction_date::text AS "transactionDate",
+                    transaction_date AS "transactionDate",
                     description,
                     version,
                     created_by AS "createdBy",
@@ -389,7 +389,7 @@ export class PgTransactionsRepository implements ITransactionsRepository {
                     ${input.categoryId}::uuid,
                     ${input.amount}::numeric,
                     ${input.currency},
-                    ${input.transactionDate}::date,
+                    ${input.transactionDate}::timestamptz,
                     ${input.description},
                     ${input.actorUserId}::uuid,
                     ${input.actorUserId}::uuid
@@ -402,7 +402,7 @@ export class PgTransactionsRepository implements ITransactionsRepository {
                     transfer_group_id AS "transferGroupId",
                     amount::text AS amount,
                     currency_code AS "currency",
-                    transaction_date::text AS "transactionDate",
+                    transaction_date AS "transactionDate",
                     description,
                     version,
                     created_by AS "createdBy",
@@ -457,7 +457,7 @@ export class PgTransactionsRepository implements ITransactionsRepository {
                     transfer_group_id AS "transferGroupId",
                     amount::text AS amount,
                     currency_code AS "currency",
-                    transaction_date::text AS "transactionDate",
+                    transaction_date AS "transactionDate",
                     description,
                     version,
                     created_by AS "createdBy",
@@ -567,7 +567,7 @@ export class PgTransactionsRepository implements ITransactionsRepository {
                 ${input.transferGroupId}::uuid,
                 ${input.amount}::numeric,
                 ${input.currency},
-                ${input.transactionDate}::date,
+                ${input.transactionDate}::timestamptz,
                 ${input.description},
                 ${input.actorUserId}::uuid,
                 ${input.actorUserId}::uuid
@@ -580,7 +580,7 @@ export class PgTransactionsRepository implements ITransactionsRepository {
                 transfer_group_id AS "transferGroupId",
                 amount::text AS amount,
                 currency_code AS "currency",
-                transaction_date::text AS "transactionDate",
+                transaction_date AS "transactionDate",
                 description,
                 version,
                 created_by AS "createdBy",
@@ -628,7 +628,7 @@ export class PgTransactionsRepository implements ITransactionsRepository {
                 transfer_group_id AS "transferGroupId",
                 amount::text AS amount,
                 currency_code AS "currency",
-                transaction_date::text AS "transactionDate",
+                transaction_date AS "transactionDate",
                 description,
                 version,
                 created_by AS "createdBy",
@@ -673,7 +673,7 @@ export class PgTransactionsRepository implements ITransactionsRepository {
                 transfer_group_id AS "transferGroupId",
                 amount::text AS amount,
                 currency_code AS "currency",
-                transaction_date::text AS "transactionDate",
+                transaction_date AS "transactionDate",
                 description,
                 version,
                 created_by AS "createdBy",
@@ -713,7 +713,7 @@ export class PgTransactionsRepository implements ITransactionsRepository {
             transferGroupId: record.transferGroupId,
             amount: record.amount,
             currency: record.currency,
-            transactionDate: record.transactionDate,
+            transactionDate: record.transactionDate.toISOString(),
             description: record.description,
             version: record.version,
             createdBy: record.createdBy,

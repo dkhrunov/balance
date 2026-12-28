@@ -35,7 +35,7 @@ The server stores each account's balance as a cache of the ledger formula and up
 
 ## Implementation Decisions
 
-- Balance = `initialBalance` + `INCOME` + `TRANSFER_IN` − `EXPENSE` − `TRANSFER_OUT` over the account's non-deleted operations, in the account's currency. Every operation on the account counts. New operations cannot have a future `transactionDate`.
+- Balance = `initialBalance` + `INCOME` + `TRANSFER_IN` − `EXPENSE` − `TRANSFER_OUT` over the account's non-deleted operations, in the account's currency. Every operation on the account counts, including an instant already stored in the future. A new operation whose `transactionDate` is more than 60 seconds ahead of the server clock is refused.
 - The ledger is the source of truth. `accounts.balance` is a stored cache of that formula.
 - The cache changes only in the same database transaction as the ledger mutation:
   - creating income or an expense applies `±amount` on that account;
@@ -70,6 +70,6 @@ Nothing in this spec is built yet. Until it is, the web derives the selected acc
 
 ## Links
 
-- ADR-0005, ADR-0015
+- ADR-0005, ADR-0015, ADR-0016
 - [`accounts.md`](./accounts.md), [`transactions.md`](./transactions.md), [`analytics.md`](./analytics.md)
 - [`idempotency-concurrency.md`](./idempotency-concurrency.md)

@@ -3,7 +3,6 @@ import { BadRequestException, ConflictException } from '@nestjs/common';
 import { TRANSACTION_ERROR_CODES } from '@balance/dto/transactions';
 import { IGetAccountUseCase } from '../../../accounts';
 import { IGetCategoryUseCase } from '../../../categories';
-import { IAppClock } from '../../../time';
 import { TransactionModel } from '../models/transaction.model';
 import {
     ITransactionsRepository,
@@ -23,7 +22,7 @@ function model(overrides: Partial<TransactionModel> = {}): TransactionModel {
         transferGroupId: null,
         amount: '50.00',
         currency: 'RUB',
-        transactionDate: '2026-12-01',
+        transactionDate: '2026-12-01T00:00:00.000Z',
         description: '',
         version: 3,
         createdBy: 'user-1',
@@ -80,8 +79,6 @@ describe('CorrectTransactionUseCase', () => {
             deletedAt: null,
         }),
     );
-    const clock: IAppClock = { today: () => '2026-12-14' };
-
     function useCase(): CorrectTransactionUseCase {
         return new CorrectTransactionUseCase(
             {
@@ -91,7 +88,6 @@ describe('CorrectTransactionUseCase', () => {
             } as unknown as ITransactionsRepository,
             { execute: getAccount } as unknown as IGetAccountUseCase,
             { execute: getCategory } as unknown as IGetCategoryUseCase,
-            clock,
         );
     }
 
@@ -102,10 +98,11 @@ describe('CorrectTransactionUseCase', () => {
         categoryId: 'cat-1',
         amount: '80.00',
         currency: 'RUB',
-        transactionDate: '2026-12-01',
+        transactionDate: '2026-12-01T00:00:00.000Z',
     };
 
     beforeEach(() => {
+        jest.useFakeTimers({ now: new Date('2026-12-14T12:00:00.000Z') });
         findActiveById.mockClear();
         findAccountTransactions.mockClear();
         correctTransaction.mockClear();
@@ -127,9 +124,13 @@ describe('CorrectTransactionUseCase', () => {
         );
     });
 
+    afterEach(() => {
+        jest.useRealTimers();
+    });
+
     it('rejects a future date and does not replace', async () => {
         await expect(
-            useCase().execute('user-1', 'tx-1', { ...request, transactionDate: '2026-12-15' }),
+            useCase().execute('user-1', 'tx-1', { ...request, transactionDate: '2026-12-14T12:01:01.000Z' }),
         ).rejects.toBeInstanceOf(BadRequestException);
 
         expect(correctTransaction).not.toHaveBeenCalled();

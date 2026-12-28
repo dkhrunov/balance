@@ -45,6 +45,10 @@ permissions:
     effect: allow
 
   - action: skill
+    resource: nx-run-tasks
+    effect: allow
+
+  - action: skill
     resource: carbon-builder
     effect: allow
 

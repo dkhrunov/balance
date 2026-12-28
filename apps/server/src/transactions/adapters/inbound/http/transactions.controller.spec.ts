@@ -172,140 +172,171 @@ describe('TransactionsController', () => {
             });
     });
 
-    it('creates, lists, gets, filters, paginates, and soft-deletes transactions', async () => {
-        const income = await request(app.getHttpServer())
-            .post('/api/transactions')
-            .set('Origin', origin)
-            .set('Cookie', authCookies)
-            .send({
+    describe('transaction listing and retrieval', () => {
+        let incomeId: string;
+        let expenseId: string;
+        let income: request.Response;
+
+        beforeEach(async () => {
+            income = await request(app.getHttpServer())
+                .post('/api/transactions')
+                .set('Origin', origin)
+                .set('Cookie', authCookies)
+                .send({
+                    type: 'INCOME',
+                    accountId,
+                    categoryId: incomeCategoryId,
+                    amount: '50.5',
+                    currency: 'RUB',
+                    transactionDate: '2026-09-01T00:00:00.000Z',
+                    description: 'Paycheck',
+                })
+                .expect(201);
+
+            incomeId = income.body.id;
+
+            const expense = await request(app.getHttpServer())
+                .post('/api/transactions')
+                .set('Origin', origin)
+                .set('Cookie', authCookies)
+                .send({
+                    type: 'EXPENSE',
+                    accountId,
+                    categoryId: expenseCategoryId,
+                    amount: '10',
+                    currency: 'RUB',
+                    transactionDate: '2026-09-02T00:00:00.000Z',
+                })
+                .expect(201);
+
+            expenseId = expense.body.id;
+
+            await request(app.getHttpServer())
+                .post('/api/transactions')
+                .set('Origin', origin)
+                .set('Cookie', otherCookies)
+                .send({
+                    type: 'EXPENSE',
+                    accountId,
+                    categoryId: expenseCategoryId,
+                    amount: '3',
+                    currency: 'RUB',
+                    transactionDate: '2026-09-03T00:00:00.000Z',
+                    description: 'Other user',
+                })
+                .expect(201);
+        });
+
+        it('creates an attributed income transaction', () => {
+            expect(income.body).toMatchObject({
                 type: 'INCOME',
                 accountId,
                 categoryId: incomeCategoryId,
-                amount: '50.5',
+                amount: '50.50',
                 currency: 'RUB',
-                transactionDate: '2026-09-01',
+                transactionDate: '2026-09-01T00:00:00.000Z',
                 description: 'Paycheck',
-            })
-            .expect(201);
-
-        expect(income.body).toMatchObject({
-            type: 'INCOME',
-            accountId,
-            categoryId: incomeCategoryId,
-            amount: '50.50',
-            currency: 'RUB',
-            transactionDate: '2026-09-01',
-            description: 'Paycheck',
-            version: 1,
-            createdBy: userId,
-            deletedAt: null,
+                version: 1,
+                createdBy: userId,
+                deletedAt: null,
+            });
         });
 
-        const expense = await request(app.getHttpServer())
-            .post('/api/transactions')
-            .set('Origin', origin)
-            .set('Cookie', authCookies)
-            .send({
-                type: 'EXPENSE',
-                accountId,
-                categoryId: expenseCategoryId,
-                amount: '10',
-                currency: 'RUB',
-                transactionDate: '2026-09-02',
-            })
-            .expect(201);
+        it('lists transactions from all authors by default', async () => {
+            const all = await request(app.getHttpServer())
+                .get(`/api/transactions?accountId=${accountId}`)
+                .set('Cookie', authCookies)
+                .expect(200);
 
-        await request(app.getHttpServer())
-            .post('/api/transactions')
-            .set('Origin', origin)
-            .set('Cookie', otherCookies)
-            .send({
-                type: 'EXPENSE',
-                accountId,
-                categoryId: expenseCategoryId,
-                amount: '3',
-                currency: 'RUB',
-                transactionDate: '2026-09-03',
-                description: 'Other user',
-            })
-            .expect(201);
-
-        const all = await request(app.getHttpServer()).get('/api/transactions').set('Cookie', authCookies).expect(200);
-
-        expect(all.body.items).toHaveLength(3);
-        expect(all.body.nextCursor).toBeNull();
-
-        const mine = await request(app.getHttpServer())
-            .get('/api/transactions?createdBy=me')
-            .set('Cookie', authCookies)
-            .expect(200);
-
-        expect(mine.body.items).toHaveLength(2);
-        expect(mine.body.items.every((item: { createdBy: string }) => item.createdBy === userId)).toBe(true);
-
-        const byUsers = await request(app.getHttpServer())
-            .get(`/api/transactions?createdBy=${otherUserId}`)
-            .set('Cookie', authCookies)
-            .expect(200);
-
-        expect(byUsers.body.items).toHaveLength(1);
-        expect(byUsers.body.items[0].createdBy).toBe(otherUserId);
-
-        const expenses = await request(app.getHttpServer())
-            .get('/api/transactions?type=EXPENSE&createdBy=me')
-            .set('Cookie', authCookies)
-            .expect(200);
-
-        expect(expenses.body.items).toHaveLength(1);
-        expect(expenses.body.items[0].id).toBe(expense.body.id);
-
-        const page1 = await request(app.getHttpServer())
-            .get('/api/transactions?limit=2')
-            .set('Cookie', authCookies)
-            .expect(200);
-
-        expect(page1.body.items).toHaveLength(2);
-        expect(page1.body.nextCursor).toBeTruthy();
-
-        const page2 = await request(app.getHttpServer())
-            .get(`/api/transactions?limit=2&cursor=${encodeURIComponent(page1.body.nextCursor)}`)
-            .set('Cookie', authCookies)
-            .expect(200);
-
-        expect(page2.body.items).toHaveLength(1);
-        expect(page2.body.nextCursor).toBeNull();
-
-        await request(app.getHttpServer())
-            .get(`/api/transactions/${income.body.id}`)
-            .set('Cookie', authCookies)
-            .expect(200)
-            .expect(({ body }) => {
-                expect(body.id).toBe(income.body.id);
-            });
-
-        const deleted = await request(app.getHttpServer())
-            .delete(`/api/transactions/${income.body.id}`)
-            .set('Origin', origin)
-            .set('Cookie', authCookies)
-            .send({ version: 1 })
-            .expect(200);
-
-        expect(deleted.body).toMatchObject({
-            version: 2,
-            deletedBy: userId,
+            expect(all.body.items).toHaveLength(3);
+            expect(all.body.nextCursor).toBeNull();
         });
-        expect(deleted.body.deletedAt).toBeTruthy();
 
-        await request(app.getHttpServer())
-            .get(`/api/transactions/${income.body.id}`)
-            .set('Cookie', authCookies)
-            .expect(404)
-            .expect(({ body }) => {
-                expect(body.code).toBe('TRANSACTION_NOT_FOUND');
+        it('filters transactions by the current author', async () => {
+            const mine = await request(app.getHttpServer())
+                .get(`/api/transactions?accountId=${accountId}&createdBy=me`)
+                .set('Cookie', authCookies)
+                .expect(200);
+
+            expect(mine.body.items).toHaveLength(2);
+            expect(mine.body.items.every((item: { createdBy: string }) => item.createdBy === userId)).toBe(true);
+        });
+
+        it('filters transactions by a selected author', async () => {
+            const byUsers = await request(app.getHttpServer())
+                .get(`/api/transactions?accountId=${accountId}&createdBy=${otherUserId}`)
+                .set('Cookie', authCookies)
+                .expect(200);
+
+            expect(byUsers.body.items).toHaveLength(1);
+            expect(byUsers.body.items[0].createdBy).toBe(otherUserId);
+        });
+
+        it('combines transaction type and author filters', async () => {
+            const expenses = await request(app.getHttpServer())
+                .get(`/api/transactions?accountId=${accountId}&type=EXPENSE&createdBy=me`)
+                .set('Cookie', authCookies)
+                .expect(200);
+
+            expect(expenses.body.items).toHaveLength(1);
+            expect(expenses.body.items[0].id).toBe(expenseId);
+        });
+
+        it('paginates transactions with a cursor', async () => {
+            const page1 = await request(app.getHttpServer())
+                .get(`/api/transactions?accountId=${accountId}&limit=2`)
+                .set('Cookie', authCookies)
+                .expect(200);
+
+            expect(page1.body.items).toHaveLength(2);
+            expect(page1.body.nextCursor).toBeTruthy();
+
+            const page2 = await request(app.getHttpServer())
+                .get(
+                    `/api/transactions?accountId=${accountId}&limit=2&cursor=${encodeURIComponent(page1.body.nextCursor)}`,
+                )
+                .set('Cookie', authCookies)
+                .expect(200);
+
+            expect(page2.body.items).toHaveLength(1);
+            expect(page2.body.nextCursor).toBeNull();
+        });
+
+        it('retrieves a transaction by id', async () => {
+            await request(app.getHttpServer())
+                .get(`/api/transactions/${incomeId}`)
+                .set('Cookie', authCookies)
+                .expect(200)
+                .expect(({ body }) => {
+                    expect(body.id).toBe(incomeId);
+                });
+        });
+
+        it('soft-deletes a transaction and excludes it from retrieval', async () => {
+            const deleted = await request(app.getHttpServer())
+                .delete(`/api/transactions/${incomeId}`)
+                .set('Origin', origin)
+                .set('Cookie', authCookies)
+                .send({ version: 1 })
+                .expect(200);
+
+            expect(deleted.body).toMatchObject({
+                version: 2,
+                deletedBy: userId,
             });
+            expect(deleted.body.deletedAt).toBeTruthy();
+
+            await request(app.getHttpServer())
+                .get(`/api/transactions/${incomeId}`)
+                .set('Cookie', authCookies)
+                .expect(404)
+                .expect(({ body }) => {
+                    expect(body.code).toBe('TRANSACTION_NOT_FOUND');
+                });
+        });
     });
 
-    it('rejects category type mismatch and currency mismatch', async () => {
+    it('rejects a category type mismatch', async () => {
         await request(app.getHttpServer())
             .post('/api/transactions')
             .set('Origin', origin)
@@ -316,13 +347,15 @@ describe('TransactionsController', () => {
                 categoryId: expenseCategoryId,
                 amount: '10',
                 currency: 'RUB',
-                transactionDate: '2026-09-01',
+                transactionDate: '2026-09-01T00:00:00.000Z',
             })
             .expect(400)
             .expect(({ body }) => {
                 expect(body.code).toBe('TRANSACTION_CATEGORY_TYPE_MISMATCH');
             });
+    });
 
+    it('rejects a currency mismatch', async () => {
         await request(app.getHttpServer())
             .post('/api/transactions')
             .set('Origin', origin)
@@ -333,7 +366,7 @@ describe('TransactionsController', () => {
                 categoryId: expenseCategoryId,
                 amount: '10',
                 currency: 'USD',
-                transactionDate: '2026-09-01',
+                transactionDate: '2026-09-01T00:00:00.000Z',
             })
             .expect(400)
             .expect(({ body }) => {
@@ -351,7 +384,7 @@ describe('TransactionsController', () => {
                 categoryId: expenseCategoryId,
                 amount: '1',
                 currency: 'RUB',
-                transactionDate: '2026-09-01',
+                transactionDate: '2026-09-01T00:00:00.000Z',
             })
             .expect(403)
             .expect(({ body }) => {
@@ -370,7 +403,7 @@ describe('TransactionsController', () => {
                 categoryId: expenseCategoryId,
                 amount: '1',
                 currency: 'RUB',
-                transactionDate: '2026-09-01',
+                transactionDate: '2026-09-01T00:00:00.000Z',
             })
             .expect(201);
 
@@ -389,67 +422,77 @@ describe('TransactionsController', () => {
             .expect(404);
     });
 
-    it('creates an atomic same-currency transfer and soft-deletes both legs together', async () => {
-        const transfer = await request(app.getHttpServer())
-            .post('/api/transactions/transfers')
-            .set('Origin', origin)
-            .set('Cookie', authCookies)
-            .send({
-                fromAccountId: accountId,
-                toAccountId: secondAccountId,
-                amount: '25.5',
+    describe('same-currency transfers', () => {
+        let transfer: request.Response;
+
+        beforeEach(async () => {
+            transfer = await request(app.getHttpServer())
+                .post('/api/transactions/transfers')
+                .set('Origin', origin)
+                .set('Cookie', authCookies)
+                .send({
+                    fromAccountId: accountId,
+                    toAccountId: secondAccountId,
+                    amount: '25.5',
+                    currency: 'RUB',
+                    transactionDate: '2026-09-10T00:00:00.000Z',
+                    description: 'Move cash',
+                })
+                .expect(201);
+        });
+
+        it('creates two linked transfer legs', () => {
+            expect(transfer.body.transferGroupId).toBeTruthy();
+            expect(transfer.body.out).toMatchObject({
+                type: 'TRANSFER_OUT',
+                accountId,
+                categoryId: null,
+                transferGroupId: transfer.body.transferGroupId,
+                amount: '25.50',
                 currency: 'RUB',
-                transactionDate: '2026-09-10',
                 description: 'Move cash',
-            })
-            .expect(201);
-
-        expect(transfer.body.transferGroupId).toBeTruthy();
-        expect(transfer.body.out).toMatchObject({
-            type: 'TRANSFER_OUT',
-            accountId,
-            categoryId: null,
-            transferGroupId: transfer.body.transferGroupId,
-            amount: '25.50',
-            currency: 'RUB',
-            description: 'Move cash',
-        });
-        expect(transfer.body.in).toMatchObject({
-            type: 'TRANSFER_IN',
-            accountId: secondAccountId,
-            categoryId: null,
-            transferGroupId: transfer.body.transferGroupId,
-            amount: '25.50',
-            currency: 'RUB',
+            });
+            expect(transfer.body.in).toMatchObject({
+                type: 'TRANSFER_IN',
+                accountId: secondAccountId,
+                categoryId: null,
+                transferGroupId: transfer.body.transferGroupId,
+                amount: '25.50',
+                currency: 'RUB',
+            });
         });
 
-        const listed = await request(app.getHttpServer())
-            .get('/api/transactions?type=TRANSFER_OUT')
-            .set('Cookie', authCookies)
-            .expect(200);
+        it('lists the outbound transfer leg by type', async () => {
+            const listed = await request(app.getHttpServer())
+                .get(`/api/transactions?accountId=${accountId}&type=TRANSFER_OUT`)
+                .set('Cookie', authCookies)
+                .expect(200);
 
-        expect(listed.body.items).toHaveLength(1);
-        expect(listed.body.items[0].id).toBe(transfer.body.out.id);
+            expect(listed.body.items).toHaveLength(1);
+            expect(listed.body.items[0].id).toBe(transfer.body.out.id);
+        });
 
-        await request(app.getHttpServer())
-            .delete(`/api/transactions/${transfer.body.out.id}`)
-            .set('Origin', origin)
-            .set('Cookie', authCookies)
-            .send({ version: 1 })
-            .expect(200);
+        it('soft-deletes both transfer legs together', async () => {
+            await request(app.getHttpServer())
+                .delete(`/api/transactions/${transfer.body.out.id}`)
+                .set('Origin', origin)
+                .set('Cookie', authCookies)
+                .send({ version: 1 })
+                .expect(200);
 
-        await request(app.getHttpServer())
-            .get(`/api/transactions/${transfer.body.out.id}`)
-            .set('Cookie', authCookies)
-            .expect(404);
+            await request(app.getHttpServer())
+                .get(`/api/transactions/${transfer.body.out.id}`)
+                .set('Cookie', authCookies)
+                .expect(404);
 
-        await request(app.getHttpServer())
-            .get(`/api/transactions/${transfer.body.in.id}`)
-            .set('Cookie', authCookies)
-            .expect(404);
+            await request(app.getHttpServer())
+                .get(`/api/transactions/${transfer.body.in.id}`)
+                .set('Cookie', authCookies)
+                .expect(404);
+        });
     });
 
-    it('rejects transfer to the same account or across currencies', async () => {
+    it('rejects a transfer to the same account', async () => {
         await request(app.getHttpServer())
             .post('/api/transactions/transfers')
             .set('Origin', origin)
@@ -459,13 +502,15 @@ describe('TransactionsController', () => {
                 toAccountId: accountId,
                 amount: '10',
                 currency: 'RUB',
-                transactionDate: '2026-09-10',
+                transactionDate: '2026-09-10T00:00:00.000Z',
             })
             .expect(400)
             .expect(({ body }) => {
                 expect(body.code).toBe('TRANSACTION_TRANSFER_SAME_ACCOUNT');
             });
+    });
 
+    it('rejects a transfer across currencies', async () => {
         await request(app.getHttpServer())
             .post('/api/transactions/transfers')
             .set('Origin', origin)
@@ -475,7 +520,7 @@ describe('TransactionsController', () => {
                 toAccountId: usdAccountId,
                 amount: '10',
                 currency: 'RUB',
-                transactionDate: '2026-09-10',
+                transactionDate: '2026-09-10T00:00:00.000Z',
             })
             .expect(400)
             .expect(({ body }) => {
@@ -483,7 +528,7 @@ describe('TransactionsController', () => {
             });
     });
 
-    it('rejects expense and transfer that exceed account balance', async () => {
+    it('rejects an expense that exceeds the account balance', async () => {
         await request(app.getHttpServer())
             .post('/api/transactions')
             .set('Origin', origin)
@@ -494,13 +539,15 @@ describe('TransactionsController', () => {
                 categoryId: expenseCategoryId,
                 amount: '100.01',
                 currency: 'RUB',
-                transactionDate: '2026-09-01',
+                transactionDate: '2026-09-01T00:00:00.000Z',
             })
             .expect(400)
             .expect(({ body }) => {
                 expect(body.code).toBe('TRANSACTION_INSUFFICIENT_FUNDS');
             });
+    });
 
+    it('rejects a transfer that exceeds the account balance', async () => {
         await request(app.getHttpServer())
             .post('/api/transactions/transfers')
             .set('Origin', origin)
@@ -510,13 +557,15 @@ describe('TransactionsController', () => {
                 toAccountId: secondAccountId,
                 amount: '100.01',
                 currency: 'RUB',
-                transactionDate: '2026-09-10',
+                transactionDate: '2026-09-10T00:00:00.000Z',
             })
             .expect(400)
             .expect(({ body }) => {
                 expect(body.code).toBe('TRANSACTION_INSUFFICIENT_FUNDS');
             });
+    });
 
+    it('accepts an expense equal to the account balance', async () => {
         await request(app.getHttpServer())
             .post('/api/transactions')
             .set('Origin', origin)
@@ -527,8 +576,267 @@ describe('TransactionsController', () => {
                 categoryId: expenseCategoryId,
                 amount: '100.00',
                 currency: 'RUB',
-                transactionDate: '2026-09-01',
+                transactionDate: '2026-09-01T00:00:00.000Z',
             })
             .expect(201);
+    });
+
+    it('stores a UTC instant', async () => {
+        const stored = await request(app.getHttpServer())
+            .post('/api/transactions')
+            .set('Origin', origin)
+            .set('Cookie', authCookies)
+            .send({
+                type: 'INCOME',
+                accountId,
+                categoryId: incomeCategoryId,
+                amount: '12.00',
+                currency: 'RUB',
+                transactionDate: '2026-09-01T15:04:05.000Z',
+            })
+            .expect(201);
+
+        expect(stored.body.transactionDate).toBe('2026-09-01T15:04:05.000Z');
+    });
+
+    it('normalizes an offset instant to UTC', async () => {
+        const offset = await request(app.getHttpServer())
+            .post('/api/transactions')
+            .set('Origin', origin)
+            .set('Cookie', authCookies)
+            .send({
+                type: 'INCOME',
+                accountId,
+                categoryId: incomeCategoryId,
+                amount: '1.00',
+                currency: 'RUB',
+                transactionDate: '2026-09-01T18:04:05+03:00',
+            })
+            .expect(201);
+
+        expect(offset.body.transactionDate).toBe('2026-09-01T15:04:05.000Z');
+    });
+
+    it('rejects a calendar day without an instant', async () => {
+        await request(app.getHttpServer())
+            .post('/api/transactions')
+            .set('Origin', origin)
+            .set('Cookie', authCookies)
+            .send({
+                type: 'INCOME',
+                accountId,
+                categoryId: incomeCategoryId,
+                amount: '1.00',
+                currency: 'RUB',
+                transactionDate: '2026-09-01',
+            })
+            .expect(400)
+            .expect(({ body }) => {
+                expect(body.code).toBe('TRANSACTION_VALIDATION_FAILED');
+            });
+    });
+
+    it('accepts an instant within the allowed clock skew', async () => {
+        const withinSkew = new Date(Date.now() + 30_000).toISOString();
+        await request(app.getHttpServer())
+            .post('/api/transactions')
+            .set('Origin', origin)
+            .set('Cookie', authCookies)
+            .send({
+                type: 'EXPENSE',
+                accountId,
+                categoryId: expenseCategoryId,
+                amount: '1.00',
+                currency: 'RUB',
+                transactionDate: withinSkew,
+            })
+            .expect(201);
+    });
+
+    it('rejects and does not store an instant more than 60 seconds ahead', async () => {
+        const tooFar = new Date(Date.now() + 120_000).toISOString();
+        await request(app.getHttpServer())
+            .post('/api/transactions')
+            .set('Origin', origin)
+            .set('Cookie', authCookies)
+            .send({
+                type: 'EXPENSE',
+                accountId,
+                categoryId: expenseCategoryId,
+                amount: '1.00',
+                currency: 'RUB',
+                transactionDate: tooFar,
+            })
+            .expect(400)
+            .expect(({ body }) => {
+                expect(body.code).toBe('TRANSACTION_FUTURE_DATE');
+            });
+
+        const listed = await request(app.getHttpServer())
+            .get(`/api/transactions?accountId=${accountId}`)
+            .set('Cookie', authCookies)
+            .expect(200);
+        expect(listed.body.items.some((item: { transactionDate: string }) => item.transactionDate === tooFar)).toBe(
+            false,
+        );
+    });
+
+    it('gives both transfer legs the same instant', async () => {
+        const instant = '2026-09-10T08:09:10.000Z';
+        const transfer = await request(app.getHttpServer())
+            .post('/api/transactions/transfers')
+            .set('Origin', origin)
+            .set('Cookie', authCookies)
+            .send({
+                fromAccountId: accountId,
+                toAccountId: secondAccountId,
+                amount: '5.00',
+                currency: 'RUB',
+                transactionDate: instant,
+            })
+            .expect(201);
+
+        expect(transfer.body.out.transactionDate).toBe(instant);
+        expect(transfer.body.in.transactionDate).toBe(instant);
+    });
+
+    it('rejects a calendar day for a transfer', async () => {
+        await request(app.getHttpServer())
+            .post('/api/transactions/transfers')
+            .set('Origin', origin)
+            .set('Cookie', authCookies)
+            .send({
+                fromAccountId: accountId,
+                toAccountId: secondAccountId,
+                amount: '5.00',
+                currency: 'RUB',
+                transactionDate: '2026-09-10',
+            })
+            .expect(400)
+            .expect(({ body }) => {
+                expect(body.code).toBe('TRANSACTION_VALIDATION_FAILED');
+            });
+    });
+
+    it('rejects a transfer more than 60 seconds ahead', async () => {
+        const tooFar = new Date(Date.now() + 120_000).toISOString();
+        await request(app.getHttpServer())
+            .post('/api/transactions/transfers')
+            .set('Origin', origin)
+            .set('Cookie', authCookies)
+            .send({
+                fromAccountId: accountId,
+                toAccountId: secondAccountId,
+                amount: '5.00',
+                currency: 'RUB',
+                transactionDate: tooFar,
+            })
+            .expect(400)
+            .expect(({ body }) => {
+                expect(body.code).toBe('TRANSACTION_FUTURE_DATE');
+            });
+    });
+
+    it('preserves the instant when correcting a transaction without changing its date', async () => {
+        const instant = '2026-09-10T08:09:10.000Z';
+        const income = await request(app.getHttpServer())
+            .post('/api/transactions')
+            .set('Origin', origin)
+            .set('Cookie', authCookies)
+            .send({
+                type: 'INCOME',
+                accountId,
+                categoryId: incomeCategoryId,
+                amount: '7.00',
+                currency: 'RUB',
+                transactionDate: instant,
+            })
+            .expect(201);
+
+        const replacement = await request(app.getHttpServer())
+            .post(`/api/transactions/${income.body.id}/correction`)
+            .set('Origin', origin)
+            .set('Cookie', authCookies)
+            .send({
+                type: 'INCOME',
+                accountId,
+                categoryId: incomeCategoryId,
+                amount: '8.00',
+                currency: 'RUB',
+                transactionDate: instant,
+                version: 1,
+            })
+            .expect(201);
+
+        expect(replacement.body.created.transactionDate).toBe(instant);
+    });
+
+    it('preserves the instant when correcting a transfer without changing its date', async () => {
+        const instant = '2026-09-10T08:09:10.000Z';
+        const transfer = await request(app.getHttpServer())
+            .post('/api/transactions/transfers')
+            .set('Origin', origin)
+            .set('Cookie', authCookies)
+            .send({
+                fromAccountId: accountId,
+                toAccountId: secondAccountId,
+                amount: '5.00',
+                currency: 'RUB',
+                transactionDate: instant,
+            })
+            .expect(201);
+
+        const transferCorrection = await request(app.getHttpServer())
+            .post(`/api/transactions/transfers/${transfer.body.out.id}/correction`)
+            .set('Origin', origin)
+            .set('Cookie', authCookies)
+            .send({
+                fromAccountId: accountId,
+                toAccountId: secondAccountId,
+                amount: '6.00',
+                currency: 'RUB',
+                transactionDate: instant,
+                version: 1,
+            })
+            .expect(201);
+
+        expect(transferCorrection.body.created.out.transactionDate).toBe(instant);
+        expect(transferCorrection.body.created.in.transactionDate).toBe(instant);
+    });
+
+    it('lists an instant already stored in the future', async () => {
+        const created = await request(app.getHttpServer())
+            .post('/api/transactions')
+            .set('Origin', origin)
+            .set('Cookie', authCookies)
+            .send({
+                type: 'INCOME',
+                accountId,
+                categoryId: incomeCategoryId,
+                amount: '2.00',
+                currency: 'RUB',
+                transactionDate: '2026-09-01T00:00:00.000Z',
+            })
+            .expect(201);
+
+        const futureInstant = '2099-01-01T00:00:00.000Z';
+        await database.getPool().query(sql`
+            UPDATE transactions
+            SET transaction_date = ${futureInstant}::timestamptz
+            WHERE id = ${created.body.id}::uuid
+        `);
+
+        const listed = await request(app.getHttpServer())
+            .get(`/api/transactions?accountId=${accountId}`)
+            .set('Cookie', authCookies)
+            .expect(200);
+        expect(listed.body.items).toEqual(
+            expect.arrayContaining([
+                expect.objectContaining({
+                    id: created.body.id,
+                    transactionDate: futureInstant,
+                }),
+            ]),
+        );
     });
 });

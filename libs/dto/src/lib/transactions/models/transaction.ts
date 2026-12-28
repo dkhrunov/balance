@@ -12,6 +12,7 @@ export interface Transaction {
     /** Positive decimal-safe amount in {@link currency}. */
     readonly amount: string;
     readonly currency: string;
+    /** ISO-8601 UTC instant of the **Transaction date**. */
     readonly transactionDate: string;
     readonly description: string;
     readonly version: number;

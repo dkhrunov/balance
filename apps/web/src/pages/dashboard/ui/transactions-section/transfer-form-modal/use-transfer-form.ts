@@ -1,17 +1,13 @@
 import { useMemo, useState } from 'react';
 import { Account } from '@balance/dto/accounts';
-import {
-    TRANSACTION_DESCRIPTION_MAX_LENGTH,
-    TRANSACTION_ERROR_CODES,
-    Transaction,
-    TransferType,
-} from '@balance/dto/transactions';
+import { TRANSACTION_DESCRIPTION_MAX_LENGTH, Transaction, TransferType } from '@balance/dto/transactions';
 import { useTranslation } from 'react-i18next';
 import { useAccounts } from '../../../../../entities/account';
 import { ApiError } from '../../../../../shared/api/api-error';
+import { startOfDay, toISODate } from '../../../../../shared/lib/date';
 import { useModalSession } from '../../../../../shared/lib/use-modal-session';
-import { todayIsoDate } from '../../../lib/iso-date';
-import { validateTransactionAmount } from '../../../model/validate-transaction-amount';
+import { resolveTransactionDate } from '../../../model/transaction-date';
+import { validateTransaction } from '../../../model/validate-transaction';
 import { saveTransfer } from './save-transfer';
 
 export type TransferAccountItem = {
@@ -33,13 +29,16 @@ export type UseTransferFormResult = {
     readonly otherAccountId: Account['id'] | null;
     readonly transferTargets: TransferAccountItem[];
     readonly amount: string;
+    /** Confirmed local calendar day (`YYYY-MM-DD`), or empty when the picker rejects the input. */
     readonly transactionDate: string;
+    readonly isInvalidTransactionDate: boolean;
     readonly description: string;
     readonly error: string | null;
     readonly isSubmitting: boolean;
     readonly title: string;
     readonly setOtherAccountId: (id: Account['id'] | null) => void;
     readonly setAmount: (value: string) => void;
+    /** Sets the selected local calendar day (`YYYY-MM-DD`), or clears it when the picker has no selection. */
     readonly setTransactionDate: (value: string) => void;
     readonly setDescription: (value: string) => void;
     readonly clearError: () => void;
@@ -62,7 +61,9 @@ export function useTransferForm({
     const modalId = `${account.id}:${transaction?.id ?? 'new'}`;
     const [pickedOtherAccountId, setOtherAccountId] = useState<Account['id'] | null>(null);
     const [amount, setAmount] = useState(() => transaction?.amount ?? '');
-    const [transactionDate, setTransactionDate] = useState(() => transaction?.transactionDate ?? todayIsoDate());
+    const [transactionDate, setTransactionDate] = useState<string | null>(
+        () => transaction?.transactionDate ?? startOfDay(new Date()).toISOString(),
+    );
     const [description, setDescription] = useState(() => transaction?.description ?? '');
     const [error, setError] = useState<string | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -71,7 +72,7 @@ export function useTransferForm({
     if (isModalChanged) {
         setOtherAccountId(null);
         setAmount(transaction?.amount ?? '');
-        setTransactionDate(transaction?.transactionDate ?? todayIsoDate());
+        setTransactionDate(transaction?.transactionDate ?? startOfDay(new Date()).toISOString());
         setDescription(transaction?.description ?? '');
         setError(null);
         setIsSubmitting(false);
@@ -92,7 +93,11 @@ export function useTransferForm({
         event?.preventDefault();
         setError(null);
 
-        const validated = validateTransactionAmount({
+        if (transactionDate === null) {
+            return;
+        }
+
+        const validated = validateTransaction({
             amount,
             currency: account.currency,
             transactionDate,
@@ -137,14 +142,19 @@ export function useTransferForm({
         otherAccountId,
         transferTargets,
         amount,
-        transactionDate,
+        transactionDate: transactionDate === null ? '' : toISODate(transactionDate),
+        isInvalidTransactionDate: transactionDate === null,
         description,
         error,
         isSubmitting,
         title,
         setOtherAccountId: setOtherAccountId,
         setAmount,
-        setTransactionDate,
+        setTransactionDate: (value: string) => {
+            const date = resolveTransactionDate(value, new Date(), transaction?.transactionDate);
+
+            setTransactionDate(date);
+        },
         setDescription: (value: string) => {
             setDescription(value.slice(0, TRANSACTION_DESCRIPTION_MAX_LENGTH));
         },
@@ -154,10 +164,6 @@ export function useTransferForm({
 }
 
 function mapTransferSaveError(reason: unknown, t: (key: string) => string): string {
-    if (reason instanceof ApiError && reason.code === TRANSACTION_ERROR_CODES.futureDate) {
-        return t('transactions.validation.futureDate');
-    }
-
     if (reason instanceof ApiError && reason.code === 'TRANSACTION_INSUFFICIENT_FUNDS') {
         return t('transactions.validation.insufficientFunds');
     }

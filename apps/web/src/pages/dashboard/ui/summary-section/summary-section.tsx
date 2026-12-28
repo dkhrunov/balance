@@ -14,11 +14,12 @@ import { AsciiReveal, AsciiSkeleton } from 'ascii-reveal';
 import { useTranslation } from 'react-i18next';
 import { useAccounts } from '../../../../entities/account';
 import { useCurrencies } from '../../../../entities/currency';
+import { isDateInRange } from '../../../../shared/lib/date';
 import { formatMoney } from '../../../../shared/lib/money';
 import { LoadState } from '../../../../shared/lib/load-state';
 import { usePreferences } from '../../../../entities/preferences';
 import { EmptyState } from '../../../../shared/ui/empty-state';
-import { DateRangePreset, isDateInRange, resolveDateRangePreset } from './date-range';
+import { DateRangePreset, resolveDateRangePreset } from './date-range';
 import styles from './summary-section.module.scss';
 
 type SummarySectionProps = {

@@ -1,17 +1,13 @@
 import { useMemo, useState } from 'react';
 import { Account } from '@balance/dto/accounts';
 import { Category } from '@balance/dto/categories';
-import {
-    TRANSACTION_DESCRIPTION_MAX_LENGTH,
-    TRANSACTION_ERROR_CODES,
-    IncomeExpenseType,
-    Transaction,
-} from '@balance/dto/transactions';
+import { TRANSACTION_DESCRIPTION_MAX_LENGTH, IncomeExpenseType, Transaction } from '@balance/dto/transactions';
 import { useTranslation } from 'react-i18next';
 import { ApiError } from '../../../../../shared/api/api-error';
+import { startOfDay, toISODate } from '../../../../../shared/lib/date';
 import { useModalSession } from '../../../../../shared/lib/use-modal-session';
-import { todayIsoDate } from '../../../lib/iso-date';
-import { validateTransactionAmount } from '../../../model/validate-transaction-amount';
+import { resolveTransactionDate } from '../../../model/transaction-date';
+import { validateTransaction } from '../../../model/validate-transaction';
 import { saveTransaction } from './save-transaction';
 
 export type TransactionCategoryItem = {
@@ -36,13 +32,16 @@ export type UseTransactionFormResult = {
     readonly categoryId: Category['id'] | null;
     readonly categoryItems: TransactionCategoryItem[];
     readonly amount: string;
+    /** Confirmed local calendar day (`YYYY-MM-DD`), or empty when the picker rejects the input. */
     readonly transactionDate: string;
+    readonly isInvalidTransactionDate: boolean;
     readonly description: string;
     readonly error: string | null;
     readonly isSubmitting: boolean;
     readonly title: string;
     readonly setCategoryId: (id: Category['id'] | null) => void;
     readonly setAmount: (value: string) => void;
+    /** Sets the selected local calendar day (`YYYY-MM-DD`), or clears it when the picker has no selection. */
     readonly setTransactionDate: (value: string) => void;
     readonly setDescription: (value: string) => void;
     readonly clearError: () => void;
@@ -66,7 +65,9 @@ export function useTransactionForm({
     const modalId = `${account.id}:${transaction?.id ?? type}`;
     const [categoryId, setCategoryId] = useState<Category['id'] | null>(() => transaction?.categoryId ?? null);
     const [amount, setAmount] = useState(() => transaction?.amount ?? '');
-    const [transactionDate, setTransactionDate] = useState(() => transaction?.transactionDate ?? todayIsoDate());
+    const [transactionDate, setTransactionDate] = useState<string | null>(
+        () => transaction?.transactionDate ?? startOfDay(new Date()).toISOString(),
+    );
     const [description, setDescription] = useState(() => transaction?.description ?? '');
     const [error, setError] = useState<string | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -75,7 +76,7 @@ export function useTransactionForm({
     if (isModalChanged) {
         setCategoryId(transaction?.categoryId ?? null);
         setAmount(transaction?.amount ?? '');
-        setTransactionDate(transaction?.transactionDate ?? todayIsoDate());
+        setTransactionDate(transaction?.transactionDate ?? startOfDay(new Date()).toISOString());
         setDescription(transaction?.description ?? '');
         setError(null);
         setIsSubmitting(false);
@@ -99,7 +100,11 @@ export function useTransactionForm({
         event?.preventDefault();
         setError(null);
 
-        const validated = validateTransactionAmount({
+        if (transactionDate === null) {
+            return;
+        }
+
+        const validated = validateTransaction({
             amount,
             currency: account.currency,
             transactionDate,
@@ -144,7 +149,8 @@ export function useTransactionForm({
         categoryId: selectedCategoryId,
         categoryItems,
         amount,
-        transactionDate,
+        transactionDate: transactionDate === null ? '' : toISODate(transactionDate),
+        isInvalidTransactionDate: transactionDate === null,
         description,
         error,
         isSubmitting,
@@ -152,7 +158,9 @@ export function useTransactionForm({
         setCategoryId,
         setAmount,
         setTransactionDate: (value: string) => {
-            setTransactionDate(value);
+            const date = resolveTransactionDate(value, new Date(), transaction?.transactionDate);
+
+            setTransactionDate(date);
         },
         setDescription: (value: string) => {
             setDescription(value.slice(0, TRANSACTION_DESCRIPTION_MAX_LENGTH));
@@ -171,10 +179,6 @@ function initialTransactionType(transaction: Transaction | null, createType: Inc
 }
 
 function mapTransactionSaveError(reason: unknown, t: (key: string) => string): string {
-    if (reason instanceof ApiError && reason.code === TRANSACTION_ERROR_CODES.futureDate) {
-        return t('transactions.validation.futureDate');
-    }
-
     if (reason instanceof ApiError && reason.code === 'TRANSACTION_INSUFFICIENT_FUNDS') {
         return t('transactions.validation.insufficientFunds');
     }

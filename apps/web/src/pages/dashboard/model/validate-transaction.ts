@@ -1,24 +1,26 @@
 import { Money } from '@balance/domain/money';
-import { isIsoDate } from '../lib/iso-date';
-import { TransactionFormErrorCode } from './error-codes';
+import { isValidISODateTime } from '../../../shared/lib/date';
+import type { TransactionFormErrorCode } from './error-codes';
 
-export type ValidateTransactionAmountInput = {
+/** Raw transaction fields checked by the validator. */
+export type ValidateTransactionInput = {
     readonly amount: string;
     readonly currency: string;
     readonly transactionDate: string;
 };
 
-export type ValidateTransactionAmountResult =
+/** The normalized amount on success, or a form error code on failure. */
+export type ValidateTransactionResult =
     | { readonly ok: true; readonly amount: string }
     | { readonly ok: false; readonly error: TransactionFormErrorCode };
 
 /**
  * Validates amount (positive decimal for currency) and transaction date format.
+ * @param input Transaction date, amount, and currency from the form.
+ * @returns The normalized amount or the first validation error.
  */
-export function validateTransactionAmount(
-    input: ValidateTransactionAmountInput,
-): ValidateTransactionAmountResult {
-    if (!isIsoDate(input.transactionDate)) {
+export function validateTransaction(input: ValidateTransactionInput): ValidateTransactionResult {
+    if (!isValidISODateTime(input.transactionDate)) {
         return { ok: false, error: 'transactions.validation.date' };
     }
 

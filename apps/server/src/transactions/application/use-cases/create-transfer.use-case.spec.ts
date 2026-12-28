@@ -2,7 +2,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { TRANSACTION_ERROR_CODES } from '@balance/dto/transactions';
 import { IGetAccountUseCase } from '../../../accounts';
-import { IAppClock } from '../../../time';
 import { TransactionModel } from '../models/transaction.model';
 import { CreateTransferRecord, ITransactionsRepository } from '../ports/outbound/transactions.repository';
 import { CreateTransferUseCase } from './create-transfer.use-case';
@@ -57,30 +56,32 @@ describe('CreateTransferUseCase transaction date', () => {
     );
     const findAccountTransactions = jest.fn(() => Promise.resolve([]));
     const getAccount = jest.fn((id: string) => Promise.resolve(account(id)));
-    const clock: IAppClock = { today: () => '2026-12-14' };
-
     function useCase(): CreateTransferUseCase {
         return new CreateTransferUseCase(
             { createTransfer, findAccountTransactions } as unknown as ITransactionsRepository,
             { execute: getAccount } as unknown as IGetAccountUseCase,
-            clock,
         );
     }
 
     beforeEach(() => {
+        jest.useFakeTimers({ now: NOW });
         createTransfer.mockClear();
         findAccountTransactions.mockClear();
         getAccount.mockClear();
     });
 
-    it('rejects a date after today and does not write', async () => {
+    afterEach(() => {
+        jest.useRealTimers();
+    });
+
+    it('rejects an instant more than 60 seconds ahead and does not write', async () => {
         const error = await useCase()
             .execute('user-1', {
                 fromAccountId: 'acc-1',
                 toAccountId: 'acc-2',
                 amount: '10.00',
                 currency: 'RUB',
-                transactionDate: '2026-12-15',
+                transactionDate: '2026-12-13T21:31:01.000Z',
             })
             .catch((reason: unknown) => reason);
 
@@ -92,29 +93,30 @@ describe('CreateTransferUseCase transaction date', () => {
         expect(getAccount).not.toHaveBeenCalled();
     });
 
-    it('accepts today', async () => {
+    it('accepts an instant within 60 seconds of now', async () => {
         const created = await useCase().execute('user-1', {
             fromAccountId: 'acc-1',
             toAccountId: 'acc-2',
             amount: '10.00',
             currency: 'RUB',
-            transactionDate: '2026-12-14',
+            transactionDate: '2026-12-13T21:30:00.000Z',
         });
 
-        expect(created.out.transactionDate).toBe('2026-12-14');
+        expect(created.out.transactionDate).toBe('2026-12-13T21:30:00.000Z');
+        expect(created.in.transactionDate).toBe('2026-12-13T21:30:00.000Z');
         expect(createTransfer).toHaveBeenCalledTimes(1);
     });
 
-    it('accepts a past date', async () => {
+    it('accepts a past instant', async () => {
         const created = await useCase().execute('user-1', {
             fromAccountId: 'acc-1',
             toAccountId: 'acc-2',
             amount: '10.00',
             currency: 'RUB',
-            transactionDate: '2026-01-01',
+            transactionDate: '2026-01-01T00:00:00.000Z',
         });
 
-        expect(created.in.transactionDate).toBe('2026-01-01');
+        expect(created.in.transactionDate).toBe('2026-01-01T00:00:00.000Z');
         expect(createTransfer).toHaveBeenCalledTimes(1);
     });
 });

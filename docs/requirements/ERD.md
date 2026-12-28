@@ -94,7 +94,7 @@ erDiagram
         uuid transfer_group_id FK "required for transfer legs"
         numeric amount
         string currency_code FK "currencies.key"
-        date transaction_date
+        timestamptz transaction_date
         string description "optional, max 64"
         int version
         uuid created_by FK

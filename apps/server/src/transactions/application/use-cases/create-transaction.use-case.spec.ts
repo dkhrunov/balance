@@ -3,7 +3,6 @@ import { BadRequestException } from '@nestjs/common';
 import { TRANSACTION_ERROR_CODES } from '@balance/dto/transactions';
 import { IGetAccountUseCase } from '../../../accounts';
 import { IGetCategoryUseCase } from '../../../categories';
-import { IAppClock } from '../../../time';
 import { TransactionModel } from '../models/transaction.model';
 import { CreateTransactionRecord, ITransactionsRepository } from '../ports/outbound/transactions.repository';
 import { CreateTransactionUseCase } from './create-transaction.use-case';
@@ -65,25 +64,27 @@ describe('CreateTransactionUseCase transaction date', () => {
             deletedAt: null,
         }),
     );
-    const clock: IAppClock = { today: () => '2026-12-14' };
-
     function useCase(): CreateTransactionUseCase {
         return new CreateTransactionUseCase(
             { createTransaction, findAccountTransactions } as unknown as ITransactionsRepository,
             { execute: getAccount } as unknown as IGetAccountUseCase,
             { execute: getCategory } as unknown as IGetCategoryUseCase,
-            clock,
         );
     }
 
     beforeEach(() => {
+        jest.useFakeTimers({ now: NOW });
         createTransaction.mockClear();
         findAccountTransactions.mockClear();
         getAccount.mockClear();
         getCategory.mockClear();
     });
 
-    it('rejects a date after today for income and does not write', async () => {
+    afterEach(() => {
+        jest.useRealTimers();
+    });
+
+    it('rejects an instant more than 60 seconds ahead for income and does not write', async () => {
         const error = await useCase()
             .execute('user-1', {
                 type: 'INCOME',
@@ -91,7 +92,7 @@ describe('CreateTransactionUseCase transaction date', () => {
                 categoryId: 'cat-1',
                 amount: '10.00',
                 currency: 'RUB',
-                transactionDate: '2026-12-15',
+                transactionDate: '2026-12-13T21:31:01.000Z',
             })
             .catch((reason: unknown) => reason);
 
@@ -103,7 +104,26 @@ describe('CreateTransactionUseCase transaction date', () => {
         expect(getAccount).not.toHaveBeenCalled();
     });
 
-    it('rejects a date after today for an expense and does not write', async () => {
+    it('rejects a calendar day and does not write', async () => {
+        const error = await useCase()
+            .execute('user-1', {
+                type: 'INCOME',
+                accountId: 'acc-1',
+                categoryId: 'cat-1',
+                amount: '10.00',
+                currency: 'RUB',
+                transactionDate: '2026-12-13',
+            })
+            .catch((reason: unknown) => reason);
+
+        expect(error).toBeInstanceOf(BadRequestException);
+        expect((error as BadRequestException).getResponse()).toMatchObject({
+            code: TRANSACTION_ERROR_CODES.validationFailed,
+        });
+        expect(createTransaction).not.toHaveBeenCalled();
+    });
+
+    it('rejects an instant more than 60 seconds ahead for an expense and does not write', async () => {
         await expect(
             useCase().execute('user-1', {
                 type: 'EXPENSE',
@@ -111,7 +131,7 @@ describe('CreateTransactionUseCase transaction date', () => {
                 categoryId: 'cat-1',
                 amount: '10.00',
                 currency: 'RUB',
-                transactionDate: '2026-12-15',
+                transactionDate: '2026-12-13T21:31:01.000Z',
             }),
         ).rejects.toBeInstanceOf(BadRequestException);
 
@@ -119,21 +139,21 @@ describe('CreateTransactionUseCase transaction date', () => {
         expect(findAccountTransactions).not.toHaveBeenCalled();
     });
 
-    it('accepts today', async () => {
+    it('accepts an instant within 60 seconds of now', async () => {
         const created = await useCase().execute('user-1', {
             type: 'INCOME',
             accountId: 'acc-1',
             categoryId: 'cat-1',
             amount: '10.00',
             currency: 'RUB',
-            transactionDate: '2026-12-14',
+            transactionDate: '2026-12-13T21:31:00.000Z',
         });
 
-        expect(created.transactionDate).toBe('2026-12-14');
+        expect(created.transactionDate).toBe('2026-12-13T21:31:00.000Z');
         expect(createTransaction).toHaveBeenCalledTimes(1);
     });
 
-    it('accepts a past date', async () => {
+    it('accepts a past instant', async () => {
         getCategory.mockResolvedValueOnce({
             id: 'cat-1',
             type: 'EXPENSE',
@@ -154,10 +174,10 @@ describe('CreateTransactionUseCase transaction date', () => {
             categoryId: 'cat-1',
             amount: '10.00',
             currency: 'RUB',
-            transactionDate: '2026-12-01',
+            transactionDate: '2026-12-01T00:00:00.000Z',
         });
 
-        expect(created.transactionDate).toBe('2026-12-01');
+        expect(created.transactionDate).toBe('2026-12-01T00:00:00.000Z');
         expect(createTransaction).toHaveBeenCalledTimes(1);
     });
 });

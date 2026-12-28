@@ -2,7 +2,6 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import { TRANSACTION_ERROR_CODES } from '@balance/dto/transactions';
 import { IGetAccountUseCase } from '../../../accounts';
-import { IAppClock } from '../../../time';
 import { TransactionModel } from '../models/transaction.model';
 import {
     ITransactionsRepository,
@@ -22,7 +21,7 @@ function leg(type: 'TRANSFER_OUT' | 'TRANSFER_IN', accountId: string): Transacti
         transferGroupId: 'grp-1',
         amount: '40.00',
         currency: 'RUB',
-        transactionDate: '2026-12-01',
+        transactionDate: '2026-12-01T00:00:00.000Z',
         description: '',
         version: 2,
         createdBy: 'user-1',
@@ -65,8 +64,11 @@ describe('CorrectTransferUseCase', () => {
         (input: CorrectTransferRecord): Promise<CorrectTransferResult> =>
             Promise.resolve({
                 kind: 'ok',
-                deletedOut: { ...leg('TRANSFER_OUT', 'acc-1'), deletedAt: NOW, deletedBy: 'user-1' },
-                deletedIn: { ...leg('TRANSFER_IN', 'acc-2'), deletedAt: NOW, deletedBy: 'user-1' },
+                deleted: {
+                    transferGroupId: 'grp-1',
+                    out: { ...leg('TRANSFER_OUT', 'acc-1'), deletedAt: NOW, deletedBy: 'user-1' },
+                    in: { ...leg('TRANSFER_IN', 'acc-2'), deletedAt: NOW, deletedBy: 'user-1' },
+                },
                 created: {
                     transferGroupId: 'grp-2',
                     out: { ...leg('TRANSFER_OUT', input.fromAccountId), id: 'tx-out-2', amount: input.amount },
@@ -75,8 +77,6 @@ describe('CorrectTransferUseCase', () => {
             }),
     );
     const getAccount = jest.fn((id: string) => Promise.resolve(account(id, id === 'acc-1' ? '50.00' : '100.00')));
-    const clock: IAppClock = { today: () => '2026-12-14' };
-
     function useCase(): CorrectTransferUseCase {
         return new CorrectTransferUseCase(
             {
@@ -86,7 +86,6 @@ describe('CorrectTransferUseCase', () => {
                 correctTransfer,
             } as unknown as ITransactionsRepository,
             { execute: getAccount } as unknown as IGetAccountUseCase,
-            clock,
         );
     }
 
@@ -96,17 +95,22 @@ describe('CorrectTransferUseCase', () => {
         toAccountId: 'acc-2',
         amount: '50.00',
         currency: 'RUB',
-        transactionDate: '2026-12-01',
+        transactionDate: '2026-12-01T00:00:00.000Z',
     };
 
     beforeEach(() => {
+        jest.useFakeTimers({ now: new Date('2026-12-14T12:00:00.000Z') });
         correctTransfer.mockClear();
         findActiveById.mockClear();
     });
 
+    afterEach(() => {
+        jest.useRealTimers();
+    });
+
     it('rejects a future date and does not replace', async () => {
         await expect(
-            useCase().execute('user-1', 'tx-out', { ...request, transactionDate: '2026-12-15' }),
+            useCase().execute('user-1', 'tx-out', { ...request, transactionDate: '2026-12-14T12:01:01.000Z' }),
         ).rejects.toBeInstanceOf(BadRequestException);
 
         expect(correctTransfer).not.toHaveBeenCalled();
@@ -124,10 +128,12 @@ describe('CorrectTransferUseCase', () => {
         const result = await useCase().execute('user-1', 'tx-out', request);
 
         expect(correctTransfer).toHaveBeenCalledTimes(1);
-        expect(result.deletedOut.id).toBe('tx-out');
-        expect(result.deletedIn.id).toBe('tx-in');
-        expect(result.out.amount).toBe('50.00');
-        expect(result.in.amount).toBe('50.00');
+        expect(result.deleted.out.id).toBe('tx-out');
+        expect(result.deleted.in.id).toBe('tx-in');
+        expect(result.created.out.amount).toBe('50.00');
+        expect(result.created.in.amount).toBe('50.00');
+        expect(result.created.out.transactionDate).toBe('2026-12-01T00:00:00.000Z');
+        expect(result.created.in.transactionDate).toBe('2026-12-01T00:00:00.000Z');
     });
 
     it('returns a version conflict from the rolled-back write', async () => {

@@ -24,6 +24,14 @@ _Avoid_: exchange, conversion; обмен, конвертация
 Separate, independent stages or sides of one complex financial operation, settlement, or transfer of funds.
 _Avoid_: entry, posting; проводка, операция
 
+**Transaction date** — дата транзакции:
+The moment a **Transaction** or a **Transfer** occupies on the timeline. Both **Transfer leg**s share that moment.
+_Avoid_: posting date, calendar day; дата проводки, календарный день
+
+**Bucket** — интервал:
+One 24-hour slice of a cashflow period. Income and expenses whose **Transaction date** falls in that slice are added together. An empty slice is zero.
+_Avoid_: segment, basket; сегмент, корзина
+
 **Ledger** — журнал:
 The **Transaction**s and **Transfer leg**s recorded on one **Account**. That **Account**'s balance is the amount it opened with plus this ledger.
 _Avoid_: book; книга

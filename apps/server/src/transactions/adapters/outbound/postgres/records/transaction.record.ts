@@ -9,7 +9,7 @@ export type TransactionRecord = {
     transferGroupId: string | null;
     amount: string;
     currency: string;
-    transactionDate: string;
+    transactionDate: Date;
     description: string;
     version: number;
     createdBy: string;

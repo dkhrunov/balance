@@ -2,19 +2,17 @@ import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { GET_ACCOUNT_USE_CASE, IGetAccountUseCase } from '../../../accounts';
 import { CreateTransferRequest, CreateTransferResponse, TRANSACTION_ERROR_CODES } from '@balance/dto/transactions';
 import { Money, MoneyValidationError } from '@balance/domain/money';
-import { APP_CLOCK, IAppClock } from '../../../time';
 import { assertSufficientOutboundFunds } from '../assert-sufficient-outbound-funds';
 import { toTransactionResponse } from '../mappers/transaction-response.mapper';
 import { ICreateTransferUseCase } from '../ports/inbound/create-transfer.use-case';
 import { ITransactionsRepository, TRANSACTIONS_REPOSITORY } from '../ports/outbound/transactions.repository';
-import { isIsoDate } from '../transaction-cursor';
+import { validateTransactionDate } from '../validate-transaction-date';
 
 @Injectable()
 export class CreateTransferUseCase implements ICreateTransferUseCase {
     public constructor(
         @Inject(TRANSACTIONS_REPOSITORY) private readonly transactionsRepository: ITransactionsRepository,
         @Inject(GET_ACCOUNT_USE_CASE) private readonly getAccountUseCase: IGetAccountUseCase,
-        @Inject(APP_CLOCK) private readonly appClock: IAppClock,
     ) {}
 
     public async execute(actorUserId: string, request: CreateTransferRequest): Promise<CreateTransferResponse> {
@@ -26,21 +24,7 @@ export class CreateTransferUseCase implements ICreateTransferUseCase {
             });
         }
 
-        if (!isIsoDate(request.transactionDate)) {
-            throw new BadRequestException({
-                code: TRANSACTION_ERROR_CODES.validationFailed,
-                message: 'transactionDate must be a valid YYYY-MM-DD date',
-                details: {},
-            });
-        }
-
-        if (request.transactionDate > this.appClock.today()) {
-            throw new BadRequestException({
-                code: TRANSACTION_ERROR_CODES.futureDate,
-                message: 'Transaction date must not be in the future',
-                details: {},
-            });
-        }
+        const transactionDate = validateTransactionDate(request.transactionDate, new Date());
 
         const description = (request.description ?? '').trim();
 
@@ -96,7 +80,7 @@ export class CreateTransferUseCase implements ICreateTransferUseCase {
             toAccountId: toAccount.id,
             amount: money.amount,
             currency: money.currency,
-            transactionDate: request.transactionDate,
+            transactionDate,
             description,
             actorUserId,
         });

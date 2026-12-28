@@ -8,6 +8,7 @@ import { useAccounts } from '../../../../entities/account';
 import { useCategories } from '../../../../entities/category';
 import { useCurrencies } from '../../../../entities/currency';
 import { useAuth } from '../../../../shared/auth';
+import { toISODate } from '../../../../shared/lib/date';
 import { formatMoney } from '../../../../shared/lib/money';
 import { LoadState } from '../../../../shared/lib/load-state';
 import { usePreferences } from '../../../../entities/preferences';
@@ -131,7 +132,7 @@ export function useTransactionsSection({
 
             return {
                 id: transaction.id,
-                date: transaction.transactionDate,
+                date: toISODate(transaction.transactionDate),
                 type: t(`transactions.types.${transaction.type}`),
                 category: category?.name ?? (isTransfer ? t('transactions.transferCategory') : '—'),
                 description: transaction.description || '—',

@@ -9,7 +9,7 @@ Task queue: [`TASKS.md`](./TASKS.md).
 
 ```mermaid
 flowchart LR
-    describe["Describe the feature"] --> grilling[grilling]
+    describe["Describe the feature"] --> grilling["/grilling"]
     grilling --> toSpec["/to-spec"]
     toSpec --> requirements["docs/requirements"]
     requirements --> toTickets["/to-tickets"]
@@ -18,7 +18,7 @@ flowchart LR
     implement --> review["/code-review"]
 ```
 
-Describe the feature and let the grilling finish, then `/to-spec`, `/to-tickets`, `/implement-spec` in this chat or a new one, then `/code-review`.
+Describe the feature and start the `/grilling`, after grilling is fihished run `/to-spec`, `/to-tickets`, `/implement-spec` in this chat or a new one, then `/code-review`.
 
 Answer whether to fix findings, mark the task done, commit, and open a PR.
 

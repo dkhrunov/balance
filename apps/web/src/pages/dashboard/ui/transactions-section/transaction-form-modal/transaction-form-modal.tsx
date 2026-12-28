@@ -1,6 +1,7 @@
 import {
     ComposedModal,
     FluidDatePickerInput,
+    FluidDropdown,
     FluidTextArea,
     InlineNotification,
     ModalBody,
@@ -13,8 +14,8 @@ import { TRANSACTION_DESCRIPTION_MAX_LENGTH, IncomeExpenseType, Transaction } fr
 import { FormEventHandler, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCurrencies } from '../../../../../entities/currency';
-import { FluidDatePickerField, FluidTypedDropdown } from '../../../lib/carbon-fluid-fields';
-import { toIsoDate } from '../../../lib/iso-date';
+import { FluidDatePickerWrapper } from '../../../lib/fluid-date-picker-wrapper';
+import { fromISODate, toISODate } from '../../../../../shared/lib/date';
 import { TransactionCategoryItem, useTransactionForm } from './use-transaction-form';
 import { usePreferences } from '../../../../../entities/preferences';
 import { Icon } from '../../../../../shared/ui/icon';
@@ -73,8 +74,7 @@ export function TransactionFormModal({
         void form.submit(event);
     };
 
-    const now = new Date();
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
+    const today = toISODate(new Date());
 
     return (
         <ComposedModal
@@ -96,7 +96,7 @@ export function TransactionFormModal({
                             hideCloseButton
                         />
                     ) : null}
-                    <FluidTypedDropdown<TransactionCategoryItem>
+                    <FluidDropdown<TransactionCategoryItem>
                         id="transaction-category"
                         titleText={t('transactions.fields.category')}
                         label={t('transactions.fields.category')}
@@ -122,18 +122,18 @@ export function TransactionFormModal({
                         disabled={form.isSubmitting}
                         onChange={form.setAmount}
                     />
-                    <FluidDatePickerField
+                    <FluidDatePickerWrapper
                         datePickerType="single"
                         dateFormat="Y-m-d"
                         maxDate={today}
                         value={form.transactionDate}
+                        invalid={form.isInvalidTransactionDate}
+                        parseDate={(value) => fromISODate(value) ?? false}
                         onChange={(dates: Date[]) => {
                             const next = dates[0];
 
-                            if (next) {
-                                form.setTransactionDate(toIsoDate(next));
-                                form.clearError();
-                            }
+                            form.setTransactionDate(next ? toISODate(next) : '');
+                            form.clearError();
                         }}
                     >
                         <FluidDatePickerInput
@@ -141,8 +141,16 @@ export function TransactionFormModal({
                             labelText={t('transactions.fields.date')}
                             placeholder="yyyy-mm-dd"
                             disabled={form.isSubmitting}
+                            invalid={form.isInvalidTransactionDate}
+                            invalidText={t('transactions.validation.date')}
+                            onInput={(event) => {
+                                if (event.currentTarget.value === '') {
+                                    form.setTransactionDate('');
+                                    form.clearError();
+                                }
+                            }}
                         />
-                    </FluidDatePickerField>
+                    </FluidDatePickerWrapper>
                     <FluidTextArea
                         id="transaction-description"
                         labelText={t('transactions.fields.description')}
@@ -160,7 +168,7 @@ export function TransactionFormModal({
             <ModalFooter
                 primaryButtonText={transaction ? t('transactions.actions.edit') : t('transactions.actions.create')}
                 secondaryButtonText={t('transactions.actions.cancel')}
-                primaryButtonDisabled={form.isSubmitting}
+                primaryButtonDisabled={form.isSubmitting || form.isInvalidTransactionDate}
                 loadingStatus={form.isSubmitting ? 'active' : 'inactive'}
                 loadingDescription={t('common.loading')}
                 onRequestSubmit={() => {
