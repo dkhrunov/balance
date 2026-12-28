@@ -1,11 +1,12 @@
-import { act, renderHook } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { Account } from '@balance/dto/accounts';
 import { Transaction } from '@balance/dto/transactions';
 import { ReactNode } from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { I18nProvider } from '../../../../../shared/i18n';
 import { ApiError } from '../../../../../shared/api/api-error';
 import { toISODate } from '@balance/date';
+import { TransferFormModal } from './transfer-form-modal';
 import { useTransferForm } from './use-transfer-form';
 
 const { saveTransfer } = vi.hoisted(() => ({
@@ -14,6 +15,14 @@ const { saveTransfer } = vi.hoisted(() => ({
 
 vi.mock('./save-transfer', () => ({
     saveTransfer,
+}));
+
+vi.mock('../../../../../entities/currency', () => ({
+    useCurrencies: () => ({ symbol: () => '₽' }),
+}));
+
+vi.mock('../../../../../entities/preferences', () => ({
+    usePreferences: () => ({ locale: 'en' }),
 }));
 
 vi.mock('../../../../../entities/account', () => ({
@@ -72,6 +81,44 @@ function wrapper({ children }: { children: ReactNode }) {
 
 beforeEach(() => {
     saveTransfer.mockClear();
+});
+
+describe('TransferFormModal date picker', () => {
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    it('marks an impossible day when clicking another field with the calendar open', () => {
+        vi.stubGlobal('ontouchstart', undefined);
+        vi.stubGlobal(
+            'ResizeObserver',
+            class {
+                observe() {}
+                unobserve() {}
+                disconnect() {}
+            },
+        );
+        render(
+            <TransferFormModal
+                open
+                transaction={null}
+                account={account}
+                onClose={() => undefined}
+                onSaved={() => undefined}
+            />,
+            { wrapper },
+        );
+        const dateField = screen.getByLabelText('Date');
+        const amountField = screen.getByLabelText('Amount');
+
+        act(() => dateField.focus());
+        fireEvent.input(dateField, { target: { value: '2026-12-33' } });
+        fireEvent.mouseDown(amountField);
+        act(() => amountField.focus());
+
+        expect(screen.getByRole('button', { name: 'Create' })).toBeDisabled();
+        expect(screen.getByText('Choose a valid date.')).toBeVisible();
+    });
 });
 
 describe('useTransferForm date', () => {

@@ -63,6 +63,13 @@ export function TransferFormModal({ open, transaction, account, onClose, onSaved
         void form.submit(event);
     };
 
+    const handleEmptyDate: FormEventHandler<HTMLInputElement> = (event) => {
+        if (event.currentTarget.value === '') {
+            form.setTransactionDate('');
+            form.clearError();
+        }
+    };
+
     const today = toISODate(new Date());
     // `maxDate` поднят до сохранённого дня, чтобы DatePicker показал исходную дату в поле, даже если она позже сегодняшней.
     const maxDate = form.transactionDate > today ? form.transactionDate : today;
@@ -161,12 +168,8 @@ export function TransferFormModal({ open, transaction, account, onClose, onSaved
                             disabled={form.isSubmitting}
                             invalid={form.isInvalidTransactionDate}
                             invalidText={t('transactions.validation.date')}
-                            onInput={(event) => {
-                                if (event.currentTarget.value === '') {
-                                    form.setTransactionDate('');
-                                    form.clearError();
-                                }
-                            }}
+                            onInput={handleEmptyDate}
+                            onBlur={handleEmptyDate}
                         />
                     </FluidDatePickerWrapper>
                     <FluidTextArea

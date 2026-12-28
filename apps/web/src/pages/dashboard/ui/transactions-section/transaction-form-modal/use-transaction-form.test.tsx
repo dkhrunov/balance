@@ -123,6 +123,39 @@ describe('TransactionFormModal date picker', () => {
         expect(saveButton).toBeEnabled();
     });
 
+    it('blocks saving an impossible day when clicking Create with the calendar open', () => {
+        vi.stubGlobal('ontouchstart', undefined);
+        render(
+            <TransactionFormModal
+                open
+                type="EXPENSE"
+                transaction={null}
+                account={account}
+                categories={[category]}
+                onClose={() => undefined}
+                onSaved={() => undefined}
+            />,
+            { wrapper },
+        );
+        const dateField = screen.getByLabelText('Date');
+        const createButton = screen.getByRole('button', { name: 'Create' });
+        fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '10' } });
+
+        act(() => dateField.focus());
+        fireEvent.input(dateField, { target: { value: '2026-12-33' } });
+        fireEvent.mouseDown(createButton);
+        act(() => createButton.focus());
+
+        expect(createButton).toBeDisabled();
+        expect(screen.getByText('Choose a valid date.')).toBeVisible();
+        fireEvent.click(createButton);
+        expect(saveTransaction).not.toHaveBeenCalled();
+
+        fireEvent.input(dateField, { target: { value: '2020-01-02' } });
+        expect(createButton).toBeEnabled();
+        expect(screen.queryByText('Choose a valid date.')).not.toBeInTheDocument();
+    });
+
     it('does not clear a stored future day from the correction field', () => {
         const stored = '2099-01-01T08:09:10.000Z';
         const transaction: Transaction = {
