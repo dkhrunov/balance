@@ -1,8 +1,13 @@
-import { DatePickerProps, FluidDatePicker, FluidDatePickerProps } from '@carbon/react';
-import { ReactNode } from 'react';
+import { FluidDatePicker } from '@carbon/react';
+import type { DatePickerProps, FluidDatePickerProps } from '@carbon/react';
+import { createElement } from 'react';
+import type { ReactElement } from 'react';
 
-// HACK: Carbon FluidDatePicker `.d.ts` only lists a few props; runtime forwards DatePicker
-// passthroughs (`datePickerType`, `dateFormat`, `value`, `onChange`, …). Cast until Carbon types catch up.
+/**
+ * Props for the Carbon fluid date picker plus the DatePicker options forwarded at runtime.
+ *
+ * @remarks Carbon's FluidDatePicker declaration omits these runtime passthrough props.
+ */
 export type FluidDatePickerWrapperProps = FluidDatePickerProps &
     Pick<
         DatePickerProps,
@@ -17,5 +22,12 @@ export type FluidDatePickerWrapperProps = FluidDatePickerProps &
         | 'className'
     >;
 
-/** Typed FluidDatePicker with DatePicker passthrough props. */
-export const FluidDatePickerWrapper = FluidDatePicker as (props: FluidDatePickerWrapperProps) => ReactNode;
+/**
+ * Renders Carbon's fluid date picker with its supported DatePicker passthrough options.
+ *
+ * @param props Fluid date picker and forwarded DatePicker props.
+ * @returns The Carbon fluid date picker element.
+ */
+export function FluidDatePickerWrapper(props: FluidDatePickerWrapperProps): ReactElement {
+    return createElement(FluidDatePicker, props);
+}
