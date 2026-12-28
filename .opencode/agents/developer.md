@@ -60,6 +60,10 @@ permissions:
     resource: '*'
     effect: allow
 
+  - action: playwright_*
+    resource: '*'
+    effect: allow
+
   - action: browser_*
     resource: '*'
     effect: deny
